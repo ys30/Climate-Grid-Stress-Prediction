@@ -9,6 +9,7 @@ on:
       - 'scripts/c2_eia930_day_ahead_benchmark.py'
       - 'scripts/c2_eia930_coverage_scorecard.py'
       - 'scripts/c2_ciso2024_observed_event_df_check.py'
+      - 'scripts/c2_ciso2024_recover_verified_daily_d.py'
       - 'tests/test_c2_ciso2024_observed_event_df_check.py'
   workflow_dispatch:
 
@@ -18,6 +19,7 @@ concurrency:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   full-year-ciso-df:
@@ -81,6 +83,26 @@ jobs:
               f.write(f'- {key}: **{r[key]}**\\n')
             f.write('\\nOnly full 24h UTC paired days are scored; not independently confirmed issue-time forecast vintage.\\n')
           PY
+      - name: Recover pinned authentic CISO 2024 D from historical run 44427373589
+        uses: actions/download-artifact@v4
+        with:
+          name: c2-eia930-CISO-2024-44427373589
+          run-id: 44427373589
+          github-token: ${{ github.token }}
+          path: ciso_2024/archived_d
+      - name: Reconstruct original observed-D complete days with fixed source SHA
+        id: pinned_d
+        run: |
+          python scripts/c2_ciso2024_recover_verified_daily_d.py \
+            ciso_2024/archived_d/utc_start/eia930_CISO_2024_start.csv \
+            ciso_2024/archived_daily
+      - name: Match genuine reported DF to originally frozen observed P95 event days
+        id: events
+        run: |
+          python scripts/c2_ciso2024_observed_event_df_check.py \
+            ciso_2024/archived_daily/daily_peak_2024.csv \
+            ciso_2024/score/eia930_df_daily.csv \
+            ciso_2024/events --threshold-mw 41418
       - name: Record step outcomes and evidence boundaries even on failure
         if: always()
         env:
@@ -88,12 +110,14 @@ jobs:
           INTEGRITY_RESULT: ${{ steps.integrity.outcome }}
           SCORE_RESULT: ${{ steps.score.outcome }}
           COVERAGE_RESULT: ${{ steps.coverage.outcome }}
+          PINNED_D_RESULT: ${{ steps.pinned_d.outcome }}
+          EVENTS_RESULT: ${{ steps.events.outcome }}
         run: |
           mkdir -p ciso_2024/diagnostics
           python - <<'PY'
           import json,os
           from pathlib import Path
-          m={k:os.getenv(k) for k in ('FETCH_RESULT','INTEGRITY_RESULT','SCORE_RESULT','COVERAGE_RESULT')}
+          m={k:os.getenv(k) for k in ('FETCH_RESULT','INTEGRITY_RESULT','SCORE_RESULT','COVERAGE_RESULT','PINNED_D_RESULT','EVENTS_RESULT')}
           m['note']='Real EIA historical D/DF source only; original issue-time vintage not independently proven'
           Path('ciso_2024/diagnostics/step_outcomes.json').write_text(json.dumps(m,indent=2)+'\\n')
           PY
