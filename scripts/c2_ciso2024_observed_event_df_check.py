@@ -39,8 +39,14 @@ def evaluate(archived_daily_csv, df_daily_csv, *, threshold_mw=41418.0,
         value=float(r["daily_peak_mw"])
         if not math.isfinite(value) or value<0:raise ValueError("invalid archived observed peak")
         obs[date]=value
-    if len(obs) not in (365,366):
-        raise ValueError("requires a full independently archived observed-D year")
+    expected_days=366 if __import__("calendar").isleap(year) else 365
+    expected_dates={dt.date(year,1,1)+dt.timedelta(days=i) for i in range(expected_days)}
+    if set(obs)!=expected_dates:
+        missing=sorted(expected_dates-set(obs))
+        extra=sorted(set(obs)-expected_dates)
+        raise ValueError(f"requires a full independently archived observed-D year: "
+                         f"expected {expected_days} UTC dates; missing {len(missing)}, "
+                         f"unexpected {len(extra)}")
     scored={}
     for r in operator:
         if r["ba"]!=ba:continue
