@@ -6,6 +6,7 @@ never inferred from the DF-scored subset. This is a retrospective, in-year P95
 descriptive comparison, NOT an out-of-time event forecast.
 """
 import argparse
+import calendar
 import csv
 import datetime as dt
 import json
@@ -39,7 +40,7 @@ def evaluate(archived_daily_csv, df_daily_csv, *, threshold_mw=41418.0,
         value=float(r["daily_peak_mw"])
         if not math.isfinite(value) or value<0:raise ValueError("invalid archived observed peak")
         obs[date]=value
-    expected_days=366 if __import__("calendar").isleap(year) else 365
+    expected_days=366 if calendar.isleap(year) else 365
     expected_dates={dt.date(year,1,1)+dt.timedelta(days=i) for i in range(expected_days)}
     if set(obs)!=expected_dates:
         missing=sorted(expected_dates-set(obs))
