@@ -26,7 +26,7 @@ def read_rows(path,required):
         return list(reader)
 
 def compare(events_csv,daily_csv,*,ba="SRP",target="peak",estimator="Huber",
-            event_category="observed_high_load",abs_actual_tolerance_mw=1.0,
+            event_category="observed_high_demand",abs_actual_tolerance_mw=1.0,
             quality_flags_json=None):
     events=read_rows(events_csv,["ba","date","target","estimator","event_category",
                                 "episode_id","actual_mw","calendar_pred_mw","weather_pred_mw"])
@@ -70,7 +70,11 @@ def compare(events_csv,daily_csv,*,ba="SRP",target="peak",estimator="Huber",
         day=dt.date.fromisoformat(row["date"])
         if day in selected:raise ValueError("duplicate frozen event day for selected estimator/category")
         selected[day]=row
-    if not selected:raise ValueError("no matching pre-frozen event days; do not invent events")
+    if not selected:
+        available=sorted({(r["target"],r["estimator"],r["event_category"])
+                          for r in events if r["ba"]==ba})
+        raise ValueError("no matching pre-frozen event days; available target/estimator/category "
+                         "combinations for requested BA: "+repr(available[:30]))
     episodes=defaultdict(list)
     for day,row in selected.items():
         if not row["episode_id"]:raise ValueError("blank episode ID")
@@ -138,7 +142,7 @@ def main():
     p.add_argument("--ba",default="SRP")
     p.add_argument("--target",default="peak")
     p.add_argument("--estimator",default="Huber")
-    p.add_argument("--event-category",default="observed_high_load")
+    p.add_argument("--event-category",default="observed_high_demand")
     p.add_argument("--quality-flags",type=Path)
     a=p.parse_args()
     if a.output_dir.exists():p.error("output directory already exists")
