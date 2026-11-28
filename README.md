@@ -251,7 +251,7 @@ python scripts/c2_eia930_event_comparison.py \
   /path/to/eia930_df_daily.csv \
   results/srp_operator_event_comparison \
   --ba SRP --target peak --estimator Huber \
-  --event-category observed_high_load \
+  --event-category observed_high_demand \
   --quality-flags /path/to/raw_bulk_quality_flags.json
 ```
 The event category argument must exactly match the archived input labels; this README example does **not** assert the label was verified in the unavailable archive. The regression suite [`tests/test_c2_eia930_event_comparison.py`](tests/test_c2_eia930_event_comparison.py) checks signed errors, missing operator days, target mismatch, episode contiguity, duplicate conditioning and source arithmetic. No real event/operator overlap has been computed in this chat, and the historical 142 SRP peak event days are **not** asserted to overlap July 2025 without evidence.
@@ -267,3 +267,9 @@ A real inference bug in [`c2_eia930_event_comparison.py`](scripts/c2_eia930_even
 The event join now carries a three-state flag: `true` (flagged *within audited month*), `false` (unflagged *within audited month*), and `null` (unknown: no audit coverage). A year/month must be present and valid in the raw flag report, and every source-flagged date must belong to that source month. The summary separately reports `quality_unflagged_matched`, `quality_flagged_matched`, `quality_status_unknown_matched`, and `quality_audit_scope`. **Unknown dates never enter the clean subgroup.**
 
 The regression fixtures cover two 2024 and two 2025 matched episode dates with only July 2025 audited, requiring **one flagged, one unflagged, two unknown**; they also test source dates outside the month and missing month metadata. The three-state rule was separately checked with four local synthetic assertions; the full latest GitHub test suite remains unverified. No observed real-world event/operator matching has been performed from this correction.
+
+### Event-input selection consistency and evidence verification (2026-11-28)
+
+The event-to-EIA comparison's prior default `observed_high_load` conflicted with the existing C2 frozen episode-audit **test fixture**, which uses `observed_high_demand`. The [comparison script](scripts/c2_eia930_event_comparison.py) and its tests now default to `observed_high_demand`. If no selected rows exist, the error includes the **actual combinations found** in the input for the requested BA (target, estimator, event_category), making a real schema mismatch diagnosable without silently generating a new event category. The historic frozen ZIP itself was **not accessible** in this session: the default is aligned to source-controlled tests, **not** a verified assertion about labels in the 7,626-row archive; users should select the actual label shown by the file.
+
+A local container check also re-ran the archived 2026-11-26 EIA API collector test bundle: **5/5 passed**. These are old collector unit tests, not a check of the latest GitHub repository or live workflow. No authenticated July 2025 EIA download or matched frozen-event/operator-day result has been verified in this session; the archived full event ZIP was not available from the repository or current accessible Project files. The final evidence gap remains authentic source artifacts, not the count of newly committed scripts.
