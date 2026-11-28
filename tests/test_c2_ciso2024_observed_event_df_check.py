@@ -52,7 +52,7 @@ class TestObservedEventDfCheck(unittest.TestCase):
     def test_reject_incomplete_archived_year(self):
         with tempfile.TemporaryDirectory() as d:
             src,scored=fixture(d)
-            src.write_text(src.read_text().replace("CISO,2024-01-01,100,24\n",""))
+            src.write_text("".join(line for line in src.read_text().splitlines(keepends=True) if not line.startswith("CISO,2024-01-01,")))
             with self.assertRaisesRegex(ValueError,"full independently archived"):
                 evaluate(src,scored,threshold_mw=500)
     def test_reject_incomplete_eia_df_day(self):
