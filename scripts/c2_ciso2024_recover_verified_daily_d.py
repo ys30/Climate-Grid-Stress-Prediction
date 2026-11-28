@@ -55,7 +55,7 @@ def produce(input_csv,output_dir):
           "complete_days":len(rows),"unique_hourly_observations":sum(map(len,by_day.values())),
           "source_class":"actual EIA-930 D only, previously archived GitHub Actions artifact",
           "forecast_available":False}
-    (folder/"verification.json").write_text(json.dumps(meta,indent=2)+"\\n")
+    (folder/"verification.json").write_text(json.dumps(meta,indent=2)+"\n")
     return meta
 
 def main():
