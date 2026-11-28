@@ -85,6 +85,23 @@ jobs:
               f.write(f'- {key}: **{r[key]}**\\n')
             f.write('\\nOnly full 24h UTC paired days are scored; not independently confirmed issue-time forecast vintage.\\n')
           PY
+      - name: Admit only sufficient full UTC D-DF paired-day coverage
+        id: admission
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          r=json.loads(Path('ciso_2024/annual_coverage.json').read_text())['rows'][0]
+          minimum=350  # >=95.6% of 366 2024 calendar days
+          result={'ba':'CISO','year':2024,'minimum_complete_utc_days':minimum,
+                  'observed_complete_utc_days':r['complete_days'],
+                  'admitted':r['complete_days']>=minimum,
+                  'note':'Data coverage gate; does not certify original forecast vintage or skill.'}
+          Path('ciso_2024/coverage_admission.json').write_text(json.dumps(result,indent=2)+'\\n')
+          print(json.dumps(result,indent=2))
+          if not result['admitted']:
+              raise SystemExit('Insufficient original D/DF complete UTC days; fail closed while keeping artifacts')
+          PY
       - name: Recover pinned authentic CISO 2024 D from historical run 44427373589
         uses: actions/download-artifact@v4
         with:
@@ -112,6 +129,7 @@ jobs:
           INTEGRITY_RESULT: ${{ steps.integrity.outcome }}
           SCORE_RESULT: ${{ steps.score.outcome }}
           COVERAGE_RESULT: ${{ steps.coverage.outcome }}
+          ADMISSION_RESULT: ${{ steps.admission.outcome }}
           PINNED_D_RESULT: ${{ steps.pinned_d.outcome }}
           EVENTS_RESULT: ${{ steps.events.outcome }}
         run: |
@@ -119,7 +137,7 @@ jobs:
           python - <<'PY'
           import json,os
           from pathlib import Path
-          m={k:os.getenv(k) for k in ('FETCH_RESULT','INTEGRITY_RESULT','SCORE_RESULT','COVERAGE_RESULT','PINNED_D_RESULT','EVENTS_RESULT')}
+          m={k:os.getenv(k) for k in ('FETCH_RESULT','INTEGRITY_RESULT','SCORE_RESULT','COVERAGE_RESULT','ADMISSION_RESULT','PINNED_D_RESULT','EVENTS_RESULT')}
           m['note']='Real EIA historical D/DF source only; original issue-time vintage not independently proven'
           Path('ciso_2024/diagnostics/step_outcomes.json').write_text(json.dumps(m,indent=2)+'\\n')
           PY
