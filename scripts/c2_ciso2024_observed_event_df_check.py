@@ -120,7 +120,7 @@ def main():
                threshold_mw=a.threshold_mw,actual_tolerance_mw=a.actual_tolerance_mw)
     a.output_dir.mkdir(parents=True)
     (a.output_dir/"observed_p95_episode_df_summary.json").write_text(
-        json.dumps({k:v for k,v in r.items() if k!="date_records"},indent=2)+"\\n")
+        json.dumps({k:v for k,v in r.items() if k!="date_records"},indent=2)+"\n")
     fields=list(r["date_records"][0]) if r["date_records"] else []
     with (a.output_dir/"observed_p95_episode_df_days.csv").open("w",newline="") as f:
         if fields:
