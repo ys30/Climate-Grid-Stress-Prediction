@@ -14,7 +14,7 @@ def make(root,actual2="1000",one_day_missing=False,episode2="E1"):
         w=csv.DictWriter(f,fieldnames=EVENT);w.writeheader()
         for i,d in enumerate(days):
             w.writerow(dict(ba="SRP",date=d,target="peak",estimator="Huber",
-                            event_category="observed_high_load",episode_id="E1" if i==0 else episode2,
+                            event_category="observed_high_demand",episode_id="E1" if i==0 else episode2,
                             actual_mw=actual2 if i==1 else "1000",
                             calendar_pred_mw="900",weather_pred_mw="950"))
     with daily.open("w",newline="") as f:
@@ -48,14 +48,14 @@ class TestEventDfComparison(unittest.TestCase):
                 compare(*make(td,episode2="E2"))
     def test_frozen_target_filter_no_fabricated_events(self):
         with tempfile.TemporaryDirectory() as td:
-            with self.assertRaisesRegex(ValueError,"no matching pre-frozen"):
+            with self.assertRaisesRegex(ValueError,"available target/estimator/category"):
                 compare(*make(td),target="mean")
     def test_episode_identifier_reusable_across_years(self):
         with tempfile.TemporaryDirectory() as td:
             event,daily=make(td)
             with event.open("a") as f:
-                f.write("SRP,2024-07-01,peak,Huber,observed_high_load,E1,1000,900,950\n")
-                f.write("SRP,2024-07-02,peak,Huber,observed_high_load,E1,1000,900,950\n")
+                f.write("SRP,2024-07-01,peak,Huber,observed_high_demand,E1,1000,900,950\n")
+                f.write("SRP,2024-07-02,peak,Huber,observed_high_demand,E1,1000,900,950\n")
             with daily.open("a") as f:
                 f.write("SRP,2024-07-01,24,1000,-200,800\n")
                 f.write("SRP,2024-07-02,24,1000,-200,800\n")
@@ -67,8 +67,8 @@ class TestEventDfComparison(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             event,daily=make(td)
             with event.open("a") as f:
-                f.write("SRP,2024-07-01,peak,Huber,observed_high_load,E1,1000,900,950\n")
-                f.write("SRP,2024-07-02,peak,Huber,observed_high_load,E1,1000,900,950\n")
+                f.write("SRP,2024-07-01,peak,Huber,observed_high_demand,E1,1000,900,950\n")
+                f.write("SRP,2024-07-02,peak,Huber,observed_high_demand,E1,1000,900,950\n")
             with daily.open("a") as f:
                 f.write("SRP,2024-07-01,24,1000,-200,800\n")
                 f.write("SRP,2024-07-02,24,1000,-200,800\n")
@@ -94,6 +94,11 @@ class TestEventDfComparison(unittest.TestCase):
             quality.write_text('{"ba":"SRP","flagged_dates_utc":[]}')
             with self.assertRaisesRegex(ValueError,"year/month"):
                 compare(event,daily,quality_flags_json=quality)
+    def test_wrong_category_lists_available_frozen_labels(self):
+        with tempfile.TemporaryDirectory() as td:
+            event,daily=make(td)
+            with self.assertRaisesRegex(ValueError,"observed_high_demand"):
+                compare(event,daily,event_category="observed_high_load")
     def test_operator_signed_error_identity_guard(self):
         with tempfile.TemporaryDirectory() as td:
             event,daily=make(td)
