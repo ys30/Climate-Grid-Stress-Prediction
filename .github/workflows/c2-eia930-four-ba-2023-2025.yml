@@ -103,7 +103,7 @@ jobs:
           not_admitted=[ba for ba,v in admission['by_ba'].items() if not v['admitted']]
           if not_admitted:
             with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
-              f.write('\\n**NOT ADMITTED for annual inference (below 350 matched days):** '+', '.join(not_admitted)+'\\n')
+              f.write('\n**NOT ADMITTED for annual inference (below 350 matched days):** '+', '.join(not_admitted)+'\n')
             print('BA-specific coverage rejected:',not_admitted)
           if not any(v['admitted'] for v in admission['by_ba'].values()):
             raise SystemExit('No BA passed >=350 complete UTC D/DF days; source evidence preserved')
