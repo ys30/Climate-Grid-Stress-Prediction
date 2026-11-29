@@ -1,0 +1,58 @@
+name: C2 E2 real 2023 historical control pool original-source QC
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/c2_e2_export_real_2023_controls.py'
+      - '.github/workflows/c2-e2-export-real-2023-controls.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  source-qualified-controls:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Download three immutable original historical source archives
+        run: |
+          mkdir -p original
+          for item in "15294505301 year2023" "15291715914 ciso2024" "15292129405 other2024"; do
+            set -- $item
+            curl --fail --location --retry 3 \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/ys30/Climate-Grid-Stress-Prediction/actions/artifacts/$1/zip" \
+              -o "original/$2.zip"
+          done
+      - name: Extract real 2023 24-hour ratio-QC past-only candidate controls
+        run: |
+          python -m scripts.c2_e2_export_real_2023_controls \
+            --source-2023 original/year2023.zip \
+            --ciso-2024 original/ciso2024.zip \
+            --other-2024 original/other2024.zip \
+            --out evidence/controls
+      - name: Publish source-qualified 2023 historical control count
+        run: |
+          cat evidence/controls/2023_historical_control_manifest.json
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          x=json.loads(Path("evidence/controls/2023_historical_control_manifest.json").read_text())
+          with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as f:
+              f.write("## E2 source-qualified 2023 historical controls\n\n")
+              f.write(f"Controls by BA: {x['qualified_2023_controls']}\n\n")
+              f.write("**Complete 24h hourly source plus ratio QC; geography and forecast first-issue unapproved.**\n")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: c2-e2-source-verified-2023-historical-control-pool-NOT-MODEL
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 30
