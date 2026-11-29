@@ -57,6 +57,33 @@ class TestEia930DayAhead(unittest.TestCase):
             self.assertEqual(scored,[])
             self.assertEqual(excluded[0]["paired_hours"],23)
 
+    def test_zero_forecast_excludes_entire_day_and_reduces_pair_count(self):
+        with tempfile.TemporaryDirectory() as d:
+            rows=self.rows()
+            rows[1]["value"]="0"
+            complete,excluded,meta=read_pairs(self.make(rows,d))
+            self.assertFalse(complete)
+            self.assertEqual(len(excluded),1)
+            self.assertEqual(excluded[0]["paired_hours"],23)
+            self.assertIn("nonpositive",excluded[0]["reason"])
+            self.assertEqual(meta["excluded_incomplete_days"],1)
+
+    def test_zero_demand_cannot_be_scored_as_real_hour(self):
+        with tempfile.TemporaryDirectory() as d:
+            rows=self.rows()
+            rows[0]["value"]="0"
+            complete,excluded,_=read_pairs(self.make(rows,d))
+            self.assertFalse(complete)
+            self.assertEqual(excluded[0]["paired_hours"],23)
+
+    def test_duplicate_zero_source_is_still_rejected(self):
+        with tempfile.TemporaryDirectory() as d:
+            rows=self.rows()
+            rows[0]["value"]="0"
+            rows.append(dict(rows[0]))
+            with self.assertRaisesRegex(ValueError,"duplicate"):
+                read_pairs(self.make(rows,d))
+
     def test_negative_demand_fails(self):
         with tempfile.TemporaryDirectory() as d:
             rows=self.rows();rows[0]["value"]="-1"
