@@ -62,7 +62,7 @@ def read_pairs(path, requested_bas=None):
     for (ba,date),hours in sorted(dates.items()):
         if len(hours)!=24 or any(set(hours.get(h,{}))!={"D","DF"} or any(v is None for v in hours.get(h,{}).values()) for h in range(24)):
             excluded.append({"ba":ba,"date_utc":date,
-                "paired_hours":sum(set(v)=={"D","DF"} for v in hours.values()),
+                "paired_hours":sum(set(v)=={"D","DF"} and all(x is not None for x in v.values()) for v in hours.values()),
                 "reason":"missing/nonpositive D/DF or fewer than 24 valid UTC pairs"})
             continue
         actual=[hours[h]["D"] for h in range(24)]
