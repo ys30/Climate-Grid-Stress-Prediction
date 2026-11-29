@@ -92,17 +92,27 @@ def main():
     p=argparse.ArgumentParser()
     p.add_argument("--geometry",required=True)
     p.add_argument("--metadata",required=True)
+    p.add_argument("--evidence-root",required=True,
+                   help="Directory with five SHA-pinned independent geography review documents")
     p.add_argument("--out",default="outputs/e1_weights")
     a=p.parse_args()
     raw=Path(a.geometry).read_bytes()
     meta=json.loads(Path(a.metadata).read_text())
+    # Enforce a separate SHA-verified evidence bundle before writing any
+    # model-facing candidate ERA5 weight output. Merely asserting review=True
+    # in the old metadata is not sufficient.
+    from scripts.c2_e2_geography_evidence_gate import audit
+    gate=audit(a.geometry,a.metadata,a.evidence_root)
+    if not gate["evidence_complete"]:
+        raise ValueError("Fail closed: original BA geography evidence bundle incomplete: " +
+                         ", ".join(k for k,v in gate["checks"].items() if not v))
     validate_meta(meta,raw)
     rows,summary=build_weights(json.loads(raw),meta)
     out=Path(a.out);out.mkdir(parents=True,exist_ok=True)
     with (out/"ba_era5_grid_weights.csv").open("w",newline="") as f:
         w=csv.DictWriter(f,fieldnames=list(rows[0]))
         w.writeheader();w.writerows(rows)
-    audit={"source":meta,"geography":summary,"grid_resolution_degrees":RES,
+    audit={"source":meta,"evidence_gate":gate,"geography":summary,"grid_resolution_degrees":RES,
            "projection":"EPSG:5070 equal-area","weighting":"polygon-overlap area only, NOT demand-weighted",
            "no_weather_fetched":True,"not_a_model_result":True}
     (out/"weights_manifest.json").write_text(json.dumps(audit,indent=2)+"\n")
