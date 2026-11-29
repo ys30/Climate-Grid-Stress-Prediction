@@ -32,6 +32,9 @@ def source_daily(fetch_day):
         rows,meta=fetch_day(day)
         if meta.get("contiguous_UTC_hours_verified") is not True or meta.get("row_count")!=288:
             raise ValueError("ERA5 one-day 24h×12 proxy/BA source coverage gate failed")
+        from datetime import datetime,timedelta,timezone
+        expected={datetime.fromisoformat(day+"T00:00:00+00:00")+timedelta(hours=h)
+                  for h in range(24)}
         daily={}
         for row in rows:
             tag,sep,ba=row["ba"].partition("_")
@@ -39,11 +42,17 @@ def source_daily(fetch_day):
                 raise ValueError("unexpected spatial treatment or BA")
             if row.get("historical_weather_exposure_approved") is not False:
                 raise ValueError("expected unapproved geographical provenance")
+            stamp=datetime.fromisoformat(row["timestamp_utc_start"].replace("Z","+00:00"))
+            if stamp.tzinfo is None or stamp.utcoffset()!=timedelta(0) or stamp not in expected:
+                raise ValueError("ERA5 UTC timestamp outside exact source day")
             k=(tag,ba)
-            daily.setdefault(k,[]).append(float(row["weighted_temperature_celsius"]))
-        if len(daily)!=12 or any(len(vals)!=24 for vals in daily.values()):
-            raise ValueError("missing or duplicate proxy/BA observations")
-        for (tag,ba),temps in sorted(daily.items()):
+            if stamp in daily.setdefault(k,{}):
+                raise ValueError("duplicate ERA5 UTC timestamp")
+            daily[k][stamp]=float(row["weighted_temperature_celsius"])
+        if len(daily)!=12 or any(set(vals)!=expected for vals in daily.values()):
+            raise ValueError("missing ERA5 exact UTC hours or BA/proxy observations")
+        for (tag,ba),by_hour in sorted(daily.items()):
+            temps=[by_hour[stamp] for stamp in sorted(expected)]
             records.append({"ba":ba,"date_utc":day,"spatial_proxy":tag,
                             "temperature_mean_c":round(statistics.mean(temps),6),
                             "temperature_max_c":round(max(temps),6),
