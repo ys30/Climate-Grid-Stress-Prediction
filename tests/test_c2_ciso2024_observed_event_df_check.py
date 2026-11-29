@@ -37,6 +37,25 @@ class TestObservedEventDfCheck(unittest.TestCase):
             self.assertEqual(r["all_events"]["daily_max_difference"]["mae_mw"],30)
             self.assertEqual(r["all_events"]["actual_peak_hour_difference"]["mae_mw"],50)
             self.assertEqual(r["all_events"]["daily_max_difference"]["underforecast_fraction"],1)
+    def test_full_episode_coverage_and_denominators(self):
+        with tempfile.TemporaryDirectory() as d:
+            result=evaluate(*fixture(d),threshold_mw=500)
+            self.assertEqual(result["complete_episodes"],1)
+            self.assertEqual(result["partially_covered_episodes"],0)
+            self.assertEqual(result["uncovered_episodes"],0)
+            self.assertEqual(result["episode_coverage"][0]["frozen_duration_days"],2)
+            self.assertTrue(result["episode_coverage"][0]["complete_event_coverage"])
+    def test_partial_episode_is_never_called_complete(self):
+        with tempfile.TemporaryDirectory() as d:
+            result=evaluate(*fixture(d,missing_df=True),threshold_mw=500)
+            self.assertEqual(result["complete_episodes"],0)
+            self.assertEqual(result["partially_covered_episodes"],1)
+            self.assertFalse(result["episode_coverage"][0]["complete_event_coverage"])
+    def test_revision_mismatch_breaks_complete_coverage(self):
+        with tempfile.TemporaryDirectory() as d:
+            result=evaluate(*fixture(d,revised=True),threshold_mw=500)
+            self.assertEqual(result["complete_episodes"],0)
+            self.assertEqual(result["episode_coverage"][0]["source_revision_mismatch_days"],1)
     def test_missing_df_day_not_scored(self):
         with tempfile.TemporaryDirectory() as d:
             r=evaluate(*fixture(d,missing_df=True),threshold_mw=500)
