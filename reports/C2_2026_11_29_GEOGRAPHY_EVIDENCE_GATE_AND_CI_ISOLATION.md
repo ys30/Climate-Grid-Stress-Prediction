@@ -43,3 +43,18 @@ python -m src.c2_ba_era5_weights \
 ```
 
 This change improves source accountability without changing any E1 ERA5 source rows, E2 historical operator scores, PyPSA models or prior regression conclusions.
+
+## Independent original-source test: real 2018 HIFLD vs 2024 Census candidate masks
+
+The existing **original-source geometric comparison** [Actions run 43652536420](https://github.com/ys30/Climate-Grid-Stress-Prediction/actions/runs/43652536420), artifact **14137175554**, was independently redownloaded and the **exact 1,022-byte original artifact ZIP** SHA-checked to `c8f6011dcc4611773e64d7efbfd1a585b082f09548133f708c647ee277f54c3c`. ZIP CRC, four BA rows, three independent overlap identities (`intersection / A`, `intersection / B`, and `intersection / union`), and **all source flags false** were checked from original bytes. Manifest source geometry SHA: HIFLD `136300510a2ae92876eabb28feef2da947c8b27516be4591722f7b13e396090b`; county candidate `7f7cc843e3a6db958ad71a8dce5b98df882bb20bead0b1775319562427f95cca`.
+
+| BA | Real HIFLD-vs-Census polygon Jaccard | HIFLD area covered by county proxy | County proxy covered by HIFLD |
+|---|---:|---:|---:|
+| AZPS | 0.4329222 | 99.98768% | 43.29453% |
+| BPAT | 0.9226279 | 97.24092% | 94.74301% |
+| CISO | 0.7578097 | 99.99853% | 75.78181% |
+| SRP | 0.5238444 | 99.98609% | 52.38826% |
+
+These are **different candidate masks**, not independently validated operating balancing areas. The county proxy contains almost all the HIFLD candidate for AZPS/CISO/SRP but adds substantial coverage, so it must not be substituted for historical BA demand geography. The genuine artifact itself records `approved_for_BA_demand_weather_model=false` and every BA row records both source-mask approvals and `model_ready=false`.
+
+**Scientific result: no geography approval was achieved.** Actual independent source re-ingestion strengthens the auditable **BLOCKED** status and documents the magnitude of spatial proxy uncertainty. A new full-six-year A/B or A/B/C real ERA5 analysis would require actual historical grid weights for both alternative geometries; merely having this area-overlap CSV cannot generate validated hourly exposure.
