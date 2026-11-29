@@ -1,0 +1,45 @@
+# C2 E2 — BA geographic exposure evidence admission: fail-closed review integration (2026-11-29)
+
+## Why this change is needed
+
+C2 now uses actual 2020–2025 ERA5 reanalysis and real 2023–2025 EIA-930 hourly D/DF source to characterize weather proxy and forecast-error overlap. These real original-source studies DO NOT validate the **2018-vintage HIFLD candidate operating BA polygons** for 2020–2025, nor prove that area-weighted weather corresponds to BA electricity-load-weighted exposure. Previous real A/B/C geographic sensitivity results found that AZPS–SRP candidate masks overlap and spatial choices move temperature values. All existing geographic approval gates remain CLOSED.
+
+## Substantive changes actually committed
+
+- New [`scripts/c2_e2_geography_evidence_gate.py`](../scripts/c2_e2_geography_evidence_gate.py) audits the exact original GeoJSON SHA-256, four named AZPS/BPAT/CISO/SRP geometries, polygon validity, original source URL/vintage/license, study year range 2020–2025, intended weather-exposure estimand and **five independently inspectable SHA-pinned review documents**: historical vintage, BA code crosswalk, topology repair, polygon overlap and load relevance/exposure interpretation. Per-review reviewer/sign-off declarations are required; absolute paths and traversal outside evidence root are rejected.
+- Numeric overlap is recomputed from supplied, unmodified source geometries using EPSG:5070 equal-area projection; six BA-pair intersection areas and both directional overlap fractions are emitted. This does not pretend that any overlap is intrinsically erroneous. Raw source geometry is never modified without documented repair.
+- The existing actual [`src/c2_ba_era5_weights.py`](../src/c2_ba_era5_weights.py) **now requires `--evidence-root` and performs the extra checks before emitting any new model-facing weights**. Its earlier independent scientific sign-off fields are still checked; a self-asserted boolean-only old metadata file is insufficient. Existing `src/c2_exploratory_grid_weights.py` continues as a separate **explicitly unapproved** scientific sensitivity workflow; it is not granted geographic/model admission.
+- Six locally executed synthetic test cases passed: unchanged but scientifically unapproved candidate geometry remains blocked; tampered independent review hash rejected; tampered geometry hash rejected; path traversal rejected; unsupported Boolean-only review assertions insufficient; incomplete BA geometry rejected.
+- The existing [geographic/ERA5 protocol](../docs/E1_ERA5_GEOGRAPHY_AND_GRID_EXPOSURE_PROTOCOL.md) is updated to specify the review-bundle requirements. These engineering checks prove evidence FILE integrity and reported overlap, **not human source authenticity or appropriateness of historic boundaries**.
+
+## CI isolation
+
+Initial 2026-11-29 E1 geometry and exploratory workflows failed when they discovered **all 569 unrelated repository tests**. Failure logs included missing optional packages such as `requests` and `openpyxl` in unrelated scripts; **that is not evidence the BA geography gate itself failed**. Both specialized workflows have now been restricted to `test_ba_era5_weights.py` and `test_c2_e2_geography_evidence_gate.py` by filename-discovery, to avoid accidental reliance on a `tests/__init__.py` package. Independent comprehensive CI still exists and is separately responsible for full-suite dependencies.
+
+- Specialized geo weight tests: https://github.com/ys30/Climate-Grid-Stress-Prediction/actions/runs/46282505822
+- Exploratory original-source geometry: https://github.com/ys30/Climate-Grid-Stress-Prediction/actions/runs/46282509964
+
+At the time of this report **both specialized reruns were queued**. Do not claim CI green unless the live run reaches completion.
+
+## Current scientific admission decision
+
+**`GEO_HISTORICAL_BA_FOOTPRINT = BLOCKED`; `GEO_LOAD_RELEVANCE = BLOCKED`; `E2_WEATHER_MODEL_ADMISSION = BLOCKED`.** No independent human historical boundary and electricity-load exposure sign-off exists here. The next operational action is to gather dated BA-specific boundary provenance and five review documents, distinguish geography from utility service counties, and validate true source vintage and 2018–2025 crosswalk. No “reviewed=true” flags were fabricated or set as true in this work.
+
+Once independent input becomes available, a strict review CLI can be executed:
+
+```bash
+python scripts/c2_e2_geography_evidence_gate.py \
+  --geometry independent_ba_boundaries.geojson \
+  --evidence independently_reviewed_geography_metadata.json \
+  --root independent_review_documents \
+  --output outputs/e2_geo_evidence_audit.json
+
+# Only when all independently sourced reviews really exist:
+python -m src.c2_ba_era5_weights \
+  --geometry independent_ba_boundaries.geojson \
+  --metadata independently_reviewed_geography_metadata.json \
+  --evidence-root independent_review_documents \
+  --out outputs/e1_weights
+```
+
+This change improves source accountability without changing any E1 ERA5 source rows, E2 historical operator scores, PyPSA models or prior regression conclusions.
