@@ -46,4 +46,19 @@ class TestGate(unittest.TestCase):
   with tempfile.TemporaryDirectory() as tmp:
    g,e,r=self.fixture(tmp);v=json.loads(g.read_text());v["features"].pop();g.write_text(json.dumps(v))
    self.assertFalse(audit(g,e,r)["checks"]["valid_four_ba_geojson"])
+ def test_sha_complete_review_still_cannot_generate_model_weights(self):
+  # Even a self-declared complete bundle is NOT independent scientific approval.
+  # Patch only the audit return to exercise the strict downstream admission gate.
+  from unittest.mock import patch
+  from src.c2_ba_era5_weights import main
+  with tempfile.TemporaryDirectory() as tmp:
+   g,e,r=self.fixture(tmp)
+   args=["c2_ba_era5_weights","--geometry",str(g),"--metadata",str(e),
+         "--evidence-root",str(r),"--out",str(r/"weights")]
+   mockaudit={"evidence_complete":True,"model_admission":"BLOCKED_PENDING_INDEPENDENT_SCIENTIFIC_APPROVAL","checks":{}}
+   with patch("sys.argv",args),patch("scripts.c2_e2_geography_evidence_gate.audit",return_value=mockaudit),patch("src.c2_ba_era5_weights.build_weights") as build:
+    with self.assertRaisesRegex(ValueError,"lacks independent"):
+     main()
+    build.assert_not_called()
+   self.assertFalse((r/"weights").exists())
 if __name__=="__main__":unittest.main()
