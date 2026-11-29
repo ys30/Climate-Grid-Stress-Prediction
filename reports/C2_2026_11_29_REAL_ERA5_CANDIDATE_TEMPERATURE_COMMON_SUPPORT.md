@@ -34,7 +34,7 @@ Under strictly **same month** rather than ±1 calendar month with 2°C mean temp
 
 ## Executed reproducibility evidence
 
-Local independent replication archive `C2_E2_Real_2023_2024_ERA5_Temperature_Common_Support.zip` ZIP SHA `bf0b3f82b4eb7b25a57741f09cff9dcbc64fb4b235be79ec95338b711191ae1a` includes four original real Actions ZIPs, the actual executed Python source, **7 passing local tests**, verified 2024 E2 API/ERA5 daily bridge, 2024 events and 2023 QC controls, original-source-proxy temperature cross-matching and all 48-scenario output rows with all **2,448 original event-date/scenario diagnostic rows**.
+Local independent replication archive `C2_E2_Real_2023_2024_ERA5_Temperature_Common_Support.zip` ZIP SHA `bf0b3f82b4eb7b25a57741f09cff9dcbc64fb4b235be79ec95338b711191ae1a` includes four original real Actions ZIPs, the actual executed Python source, **7 passing local tests**, verified 2024 E2 API/ERA5 daily bridge, 2024 events and 2023 QC controls, original-source-proxy temperature cross-matching and all 48-scenario output rows with all **816 original event-date/scenario diagnostic rows**.
 
 The 2024 true operator D/DF issue-time forecast vintage remains **unverified**. Event threshold is the retrospective **2024 sample-internal** observed peak P95, not a separately trained 2023 cutoff. This work is not an independent experiment on anthropogenic climate attribution, winter/warm weather causality, or PyPSA resource adequacy.
 
