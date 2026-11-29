@@ -1,0 +1,28 @@
+# C2 E2 — Geographic-exposure sensitivity gate for historical-forecast-event matching
+
+**Date: 2026-11-29.** This adds a **reusable implementation and synthetic contract tests**, **not** an empirically computed multi-geometry event study. The user’s actual 2024 event/2023 control and ERA5 dataset are source-audited in earlier E2 reports, but the archived real A/B/C ERA5 comparison currently covers selected hours; there are **not yet independently source-verified complete 2023/2024 alternative-geometry temperatures for every original matching candidate date**.
+
+## Why a new predeclared gate is necessary
+
+- The existing authentic E1 2020–2025 ERA5 area-weather source uses unapproved candidate 2018 HIFLD polygons. A 2024 D/DF event-matching study found differences in matched support under weather calipers. Whether a **different spatial exposure definition** preserves those event-date matches cannot be judged from an individual geographic proxy alone.
+- The existing genuine ERA5 HIFLD vs Census county-area and population-weighted studies use sparse sampled days (and separate original provenance). Their observed temperature differences do not identify complete-alternative-weather daily values for the 51 original 2024 event dates plus every eligible 2023 control date.
+- No synthetic temperature or extrapolation from sparse differences is allowed to stand in for missing alternative-geography weather data. The scientific model-use approval stays **BLOCKED**.
+
+## Actual code, frozen design, provenance checks
+
+New [`scripts/c2_e2_spatial_proxy_matching_robustness.py`](../scripts/c2_e2_spatial_proxy_matching_robustness.py) takes:
+1. One **unchanged** source-verified 2024 E2 original observed-P95 event daily CSV (`ba,date_utc,episode_id,peak_mw,ape_pct`), and the source-verified 2023-only QC control CSV (`ba,date_utc,peak_mw,ape_pct`). The 2024 original cohort is CISO 5 episodes/17 days, AZPS 5/16, BPAT 4/18; 2023 SRP fails annual-quality admission and 2024 SRP D is incomplete.
+2. **At least two** alternative candidate-real-ERA5 daily weather CSVs, each with `ba,date_utc,temperature_mean_c`, plus an adjacent SHA256-pinned `.manifest.json` identifying source type, geometry fingerprint, spatial method, and **explicit unapproved/model-ineligible geography**.
+3. A **strict identical BA/date-key set** across all candidate weather CSVs and the fixed event and control cohorts. Extra/missing original dates, invalid temperatures, wrong years, duplicate keys, missing provenance, mismatched files, or source-labeled simulated data are rejected before results are written.
+
+It compares the original maximum-cardinality/minimum-distance 1:1, **no-reused-controls** matching rule for 3 BAs × 2 month windows (same month vs ±1 month) × 3 candidate daily-mean temperature differences (±2°C/±4°C/±6°C) with actual-demand peak caliper ±10% and **exact same weekday** fixed throughout. Each result row includes the fixed original event denominator, matched days, no-candidate days, unique-control competition and number of fully matched original episodes. A second output identifies exact original event dates whose matched-status or matched-control DATE changes depending on the spatial exposure definition.
+
+New [seven synthetic regression tests](../tests/test_c2_e2_spatial_proxy_matching_robustness.py) exercise equal-cohort matching and agreement; alternate-geography temperature perturbations causing expected match reversals **in synthetic tests only**; missing/extra date fail-closed; inability to run with a single exposure; rejected tampered CSV hash and rejected self-declared non-ERA5 provenance flag. The new [dedicated Actions workflow](../.github/workflows/c2-e2-spatial-proxy-matching-contracts.yml) installs only necessary SciPy/NumPy and runs those focused tests without re-querying EIA/ERA5; [initial run 46293899234](https://github.com/ys30/Climate-Grid-Stress-Prediction/actions/runs/46293899234) was **queued when checked**. Do not claim real A/B/C matching or green CI before verifiable execution.
+
+**Important limitation even after tests:** a self-declared source-manifest flag `original_real_era5: true` and a SHA hash establish only internal file consistency; they do **not** independently authenticate an external ERA5 acquisition. The upstream source artifact and exact grid-weight provenance must be re-ingested before reporting genuine A/B/C *observed* matching results. No use of the tool grants independent scientific approval of BA boundaries.
+
+## Required authentic-data acquisition before scientific interpretation
+
+A rigorous next experiment must independently extract genuine ERA5 2m hourly gridded values for at least **every 2023 historical candidate-control date and the unchanged 51 original 2024 event dates**. Hold original UTC day definitions fixed, use exact source-pinned A/B/C grid-weight maps at the **same ERA5 valid-time** for every spatial treatment, and record source grid hashes plus weighting algorithms. Output each daily temperature only with all 24 actual 2m hourly observations and sufficient grid coverage. Require complete daily dates across the 2023 and 2024 reference pools for every spatial proxy—otherwise stop and report missingness rather than cherry-picking a different set of controls.
+
+Once all input source and geography statuses are documented, compare **spatial *proxy*-sensitivity** of matching results, not causal temperature impacts or approved electricity-demand exposures. Due to tiny surviving event clusters, refrain from p-values/ordinary independent-day bootstrap. This is an engineered downstream method gate, not model-fitting or climate attribution.
