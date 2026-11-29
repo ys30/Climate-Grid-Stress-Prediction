@@ -20,4 +20,4 @@ jobs:
       - name: Install geometry libraries
         run: python -m pip install 'numpy>=1.26' 'xarray>=2024.5' 'shapely>=2.0' 'pyproj>=3.5'
       - name: Run all tests including synthetic shape algorithm fixture
-        run: python -m unittest -v tests.test_ba_era5_weights tests.test_c2_e2_geography_evidence_gate
+        run: python -m unittest discover -s tests -p 'test_ba_era5_weights.py' -v && python -m unittest discover -s tests -p 'test_c2_e2_geography_evidence_gate.py' -v
