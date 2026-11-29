@@ -84,11 +84,19 @@ class TestEia930DayAhead(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"duplicate"):
                 read_pairs(self.make(rows,d))
 
-    def test_negative_demand_fails(self):
+    def test_negative_demand_excluded_with_valid_pair_count(self):
         with tempfile.TemporaryDirectory() as d:
-            rows=self.rows();rows[0]["value"]="-1"
-            with self.assertRaisesRegex(ValueError,"negative"):
-                read_pairs(self.make(rows,d))
+            rows=self.rows();rows[0]["value"]="-21897"
+            complete,excluded,_=read_pairs(self.make(rows,d))
+            self.assertEqual(complete,[])
+            self.assertEqual(excluded[0]["paired_hours"],23)
+            self.assertIn("nonpositive",excluded[0]["reason"])
+    def test_negative_forecast_excluded(self):
+        with tempfile.TemporaryDirectory() as d:
+            rows=self.rows();rows[1]["value"]="-1"
+            complete,excluded,_=read_pairs(self.make(rows,d))
+            self.assertEqual(complete,[])
+            self.assertEqual(excluded[0]["paired_hours"],23)
 
 if __name__=="__main__":
     unittest.main()
