@@ -121,7 +121,8 @@ jobs:
           python scripts/c2_ciso2024_observed_event_df_check.py \
             ciso_2024/archived_daily/daily_peak_2024.csv \
             ciso_2024/score/eia930_df_daily.csv \
-            ciso_2024/events --threshold-mw 41418
+            ciso_2024/events --threshold-mw 41418 \
+            --min-admissible-event-days 14 --min-complete-episodes 4
       - name: Record step outcomes and evidence boundaries even on failure
         if: always()
         env:
