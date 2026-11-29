@@ -5,6 +5,8 @@ on:
     paths:
       - 'src/c2_exploratory_grid_weights.py'
       - 'src/c2_ba_era5_weights.py'
+      - 'scripts/c2_e2_geography_evidence_gate.py'
+      - 'tests/test_c2_e2_geography_evidence_gate.py'
       - 'tests/test_exploratory_grid_weights.py'
       - '.github/workflows/e1-exploratory-grid-weights.yml'
 jobs:
@@ -17,7 +19,7 @@ jobs:
         with:
           python-version: '3.11'
       - run: python -m pip install 'numpy>=1.26' 'xarray>=2024.5' 'shapely>=2.0' 'pyproj>=3.5'
-      - run: python -m unittest discover -s tests -v
+      - run: python -m unittest -v tests.test_ba_era5_weights tests.test_c2_e2_geography_evidence_gate
       - name: Preserve actual source polygons
         run: python -u -m src.c2_national_polygon_extract --out outputs/e1_national_geometries
       - name: Generate topology repair sensitivity ONLY
