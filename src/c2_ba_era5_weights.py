@@ -106,6 +106,12 @@ def main():
     if not gate["evidence_complete"]:
         raise ValueError("Fail closed: original BA geography evidence bundle incomplete: " +
                          ", ".join(k for k,v in gate["checks"].items() if not v))
+    # A complete self-declared review bundle is evidence-document QA only.
+    # It cannot grant scientific permission to output model-facing BA weather
+    # weights; a distinct independently approved exposure decision is required.
+    if gate["model_admission"] != "APPROVED":
+        raise ValueError("Fail closed: BA geographic exposure lacks independent "
+                         "scientific model-use approval even if files are intact")
     validate_meta(meta,raw)
     rows,summary=build_weights(json.loads(raw),meta)
     out=Path(a.out);out.mkdir(parents=True,exist_ok=True)
