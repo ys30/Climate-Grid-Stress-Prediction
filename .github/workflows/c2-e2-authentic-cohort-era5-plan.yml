@@ -1,0 +1,70 @@
+name: C2 E2 genuine 2023 control to 2024 event ERA5 extraction plan
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/c2-e2-authentic-cohort-era5-plan.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  immutable-actual-cohort-plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install 'numpy>=1.26,<3' 'scipy>=1.12,<2'
+      - name: Download the two successful REAL source-generated cohort artifacts
+        run: |
+          mkdir -p inputs/events inputs/controls
+          curl --fail --location --retry 3 -H "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/repos/ys30/Climate-Grid-Stress-Prediction/actions/artifacts/15332376568/zip" -o events.zip
+          curl --fail --location --retry 3 -H "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/repos/ys30/Climate-Grid-Stress-Prediction/actions/artifacts/15332986012/zip" -o controls.zip
+          unzip -q events.zip -d inputs/events
+          unzip -q controls.zip -d inputs/controls
+      - name: Independently SHA-check cohort CSV bytes, without silently replacing originals
+        run: |
+          python - <<'PY'
+          import hashlib
+          from pathlib import Path
+          checks={
+              "inputs/events/source_events/frozen_events_2024.csv":"daac3ba6d1e7c4258c65e55671c48dcc2d9406a359956c99670cbbd8df703ac1",
+              "inputs/controls/controls/qualified_2023_historical_controls.csv":"3e36b7b16cff95932a51ff2ea8900fd89546c4b280216d163a281fdeaa313c51"}
+          for filename,expected in checks.items():
+              actual=hashlib.sha256(Path(filename).read_bytes()).hexdigest()
+              assert actual==expected,(filename,actual)
+          PY
+      - name: Prepare TRUE source-cohort date batches for all original A/B/C ERA5 treatments
+        run: |
+          python -m scripts.c2_e2_full_cohort_era5_batch_plan \
+            --events inputs/events/source_events/frozen_events_2024.csv \
+            --controls inputs/controls/controls/qualified_2023_historical_controls.csv \
+            --days-per-batch 7 \
+            --out evidence/real_e2_2023_2024_abc_era5_batch_plan.json
+      - name: Publish actual verified date count (NO weather retrieval claimed)
+        run: |
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          x=json.loads(Path("evidence/real_e2_2023_2024_abc_era5_batch_plan.json").read_text())
+          with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as f:
+              f.write("## E2 actual 2023 qualified controls and frozen 2024 event dates\n\n")
+              f.write(f"Controls by BA: {x['historical_control_ba_day_count']}\n\n")
+              f.write(f"Events: {x['frozen_event_day_count']} dates / {x['frozen_event_episode_count']} episodes\n\n")
+              f.write(f"Distinct original UTC ERA5 days required: {x['unique_utc_source_dates']}; 7-date batches: {len(x['batches'])}\n\n")
+              f.write("**Only an authentic acquisition plan: no A/B/C full ERA5 retrieval, matching, geography approval or model validation.**\n")
+          print(json.dumps({k:v for k,v in x.items() if k!="batches"},indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: c2-e2-REAL-source-cohort-ABC-ERA5-extraction-plan-NOT-WEATHER
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 30
