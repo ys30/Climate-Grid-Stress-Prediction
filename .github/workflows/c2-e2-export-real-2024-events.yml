@@ -1,0 +1,58 @@
+name: C2 E2 genuine archived 2024 51-day event cohort export
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/c2_e2_export_real_2024_event_cohort.py'
+      - '.github/workflows/c2-e2-export-real-2024-events.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  reconstruct-source-events:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Download original 2024 CISO and AZPS/BPAT archives
+        run: |
+          mkdir -p original
+          for item in "15291715914 ciso" "15292129405 others"; do
+            set -- $item
+            curl --fail --location --retry 3 \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/ys30/Climate-Grid-Stress-Prediction/actions/artifacts/$1/zip" \
+              -o "original/$2.zip"
+          done
+      - name: Reconstruct actual frozen 2024 51-event-day, 14-episode cohort
+        run: |
+          python -m scripts.c2_e2_export_real_2024_event_cohort \
+            --ciso-2024 original/ciso.zip \
+            --other-2024 original/others.zip \
+            --out evidence/source_events
+      - name: Show verified cohort evidence
+        run: |
+          cat evidence/source_events/frozen_events_manifest.json
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          x=json.loads(Path("evidence/source_events/frozen_events_manifest.json").read_text())
+          with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as f:
+              f.write("## E2 authentic original 2024 persistent observed-demand cohort\n\n")
+              f.write(f"Source-confirmed event days: {x['event_days']}\n\n")
+              f.write(f"Original episodes: {x['original_episode_counts']}\n\n")
+              f.write("**Descriptive 2024 P95 only; no weather geography approval or prospective skill.**\n")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: c2-e2-2024-source-locked-original-events-NOT-MODEL
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 30
