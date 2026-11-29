@@ -45,10 +45,13 @@ def read_pairs(path, requested_bas=None):
                 raise ValueError(f"line {line}: non-numeric MW") from exc
             if not math.isfinite(mw) or mw < 0:
                 raise ValueError(f"line {line}: nonfinite or negative MW")
+            # Nonpositive reported demand/forecast is retained in raw EIA
+            # provenance but is not a valid load forecast pair; exclude its day.
+            # Verify duplicates even for invalid/placeholder records.
             key=(ba,hour,kind)
             if key in lookup:
                 raise ValueError(f"line {line}: duplicate BA/UTC hour/type")
-            lookup[key]=mw
+            lookup[key]=mw if mw>0 else None
     dates=defaultdict(dict)
     for (ba,hour,kind),value in lookup.items():
         # EIA hour-ending to UTC interval-start calendar day.
@@ -57,10 +60,10 @@ def read_pairs(path, requested_bas=None):
     complete=[]
     excluded=[]
     for (ba,date),hours in sorted(dates.items()):
-        if len(hours)!=24 or any(set(hours.get(h,{}))!={"D","DF"} for h in range(24)):
+        if len(hours)!=24 or any(set(hours.get(h,{}))!={"D","DF"} or any(v is None for v in hours.get(h,{}).values()) for h in range(24)):
             excluded.append({"ba":ba,"date_utc":date,
                 "paired_hours":sum(set(v)=={"D","DF"} for v in hours.values()),
-                "reason":"missing D/DF or fewer than 24 complete UTC hours"})
+                "reason":"missing/nonpositive D/DF or fewer than 24 valid UTC pairs"})
             continue
         actual=[hours[h]["D"] for h in range(24)]
         forecast=[hours[h]["DF"] for h in range(24)]
