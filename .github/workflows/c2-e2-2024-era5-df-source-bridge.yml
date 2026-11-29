@@ -1,0 +1,64 @@
+name: C2 E2 authentic ERA5 candidate to API D-DF 2024 cross-vintage
+on:
+  push:
+    paths:
+      - '.github/workflows/c2-e2-2024-era5-df-source-bridge.yml'
+      - 'scripts/c2_e2_e1_era5_to_real_df_source_bridge.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  original-sha-pinned-weather-api-bridge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Download three original archived Actions ZIPs without repackaging
+        run: |
+          mkdir -p original
+          for item in "14127710411 e1" "15291715914 ciso" "15292129405 other"; do
+            set -- $item
+            curl --fail --location --retry 3 \
+              --header "Authorization: Bearer $GH_TOKEN" \
+              --header "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/ys30/Climate-Grid-Stress-Prediction/actions/artifacts/$1/zip" \
+              --output "original/$2.zip"
+          done
+      - name: SHA-check original E1 ERA5 and 2024 EIA API D-DF ZIPs and audit aligned hours
+        id: bridge
+        run: |
+          python scripts/c2_e2_e1_era5_to_real_df_source_bridge.py \
+            original/e1.zip original/ciso.zip original/other.zip bridge
+      - name: Enforce independent 2024 vintage reconciliation gates
+        id: admit
+        run: |
+          python - <<'PY'
+          import json,os
+          from pathlib import Path
+          x=json.loads(Path("bridge/source_vintage_audit.json").read_text())
+          rows={r["ba"]:r for r in x["summary"]}
+          assert set(rows)=={"CISO","AZPS","BPAT","SRP"}
+          assert all(v["weather_hours"]==8784 for v in rows.values())
+          assert sum(v["api_full_d_df_days"] for v in rows.values())==1455
+          assert {b:rows[b]["e1_api_d_mismatch_hours"] for b in rows}=={"CISO":0,"AZPS":0,"BPAT":56,"SRP":1}
+          with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as f:
+            f.write("## 2024 genuine EIA API D/DF versus 6-year E1 ERA5 candidate geography\n\n")
+            f.write("| BA | E1 ERA5 hours | E1/API D disagreement hours | Full API D/DF UTC days |\n|---|---:|---:|---:|\n")
+            for ba,r in rows.items():
+              f.write(f"| {ba} | {r['weather_hours']} | {r['e1_api_d_mismatch_hours']} | {r['api_full_d_df_days']} |\n")
+            f.write("\nWeather geography NOT approved; E1 temperatures are exploratory BA-area proxies only.\n")
+          PY
+      - name: Preserve audit and failures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: c2-e2-real-era5-2024-api-df-vintage-bridge
+          path: bridge/
+          retention-days: 30
+          if-no-files-found: warn
