@@ -36,7 +36,8 @@
 
 ```bash
 python -m src.c2_ba_era5_weights --geometry audited_ba_boundaries.geojson \
-  --metadata approved_geometry_provenance.json --out outputs/e1_weights
+  --metadata approved_geometry_provenance.json \
+  --evidence-root audited_review_documents/ --out outputs/e1_weights
 
 python -m src.c2_era5_area_aggregate --era5 era5_hourly_subset.nc \
   --weights outputs/e1_weights/ba_era5_grid_weights.csv \
@@ -53,3 +54,13 @@ These are **conditional**, not commands already run successfully on observed BA 
 ## Reference for historical source eligibility
 
 Six-year EIA-930 source data + January boundary recovery and contiguous source gaps have already been independently executed and documented in `reports/E0_2023_2024_BOUNDARY_RECONCILIATION_AND_RAW_OUTLIERS.md` and `reports/E0_EPISODE_QA_TO_E1_ERA5_JOIN_GATE.md`.
+
+## 2026-11-29 E2 scientific-evidence fail-closed review gate (new)
+
+**IMPORTANT: No candidate 2018 HIFLD, county-area, or population-proxy geography has been independently approved.** The current E2 weather matching using the six-year 2020–2025 ERA5 panel is a **candidate-exposure common-support sensitivity only**, not load-weighted BA weather or model-ready data.
+
+The weight CLI `python -m src.c2_ba_era5_weights` now *requires* `--evidence-root`; it calls [`scripts/c2_e2_geography_evidence_gate.py`](../scripts/c2_e2_geography_evidence_gate.py) before calculating **any** weights. It rejects missing or tampered geometry SHA-256, invalid/missing BA polygons, non-HTTPS declared source, undeclared study years, missing intended exposure definition, unapproved historical boundaries, and missing/unsigned/incorrectly hashed independent review documents. The scientific gate remains **BLOCKED** until independent evidence is actually provided.
+
+The same JSON named by `--metadata` must retain the original `validate_meta` declarations (e.g. `code_crosswalk_reviewed`, `historical_vintage_reviewed`, `spatial_overlap_reviewed`, `topology_repair_reviewed`, `exposure_interpretation_reviewed` plus their actual documented review references). New required additional keys are `target_years: [2020,2021,2022,2023,2024,2025]`, `historical_boundaries_approved` (only true after an actual independent review), `target_estimand` (choose exactly one from `BA_area_weighted_2m_temperature`, `BA_residential_population_weighted_2m_temperature`, `BA_utility_load_weighted_2m_temperature`), and `reviews` with entries for all five review domains: `historical_vintage`, `code_crosswalk`, `topology_repair`, `spatial_overlap`, and `exposure_interpretation`. Each must identify a relative-path `file` under the evidence root, exact file `sha256`, `reviewed: true` *only if truly signed off*, and the actual `reviewer`. The tool refuses path traversal and absolute review file paths.
+
+This is **engineering evidence validation, not an authority capable of independently confirming historical operating BA geographies**. A self-asserted review still requires human source evaluation: independent utility/BA or GIS evidence must establish 2020–2025 boundary scope, polygon repairs, AZPS–SRP near-overlap, and whether the weight estimand relates to regional electrical demand. Source flags **must not be switched to true merely to run an experiment**. Existing E1 exploratory geometry workflows are separate and remain explicitly `UNAPPROVED`.
