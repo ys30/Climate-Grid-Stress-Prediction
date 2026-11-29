@@ -49,9 +49,10 @@ jobs:
               for item in doc["archives"]:
                   f.write(f"- {item['label']}: {len(item['files'])} files; ZIP SHA {item['archive_zip_sha256']}\n")
               f.write("\nNo full-cohort event/control extraction or model admission performed.\n")
-              print(f"ARCHIVE {item['label']} SHA {item['archive_zip_sha256']}")
-              for member in item["files"]:
-                  print("MEMBER", item["label"], member["path"], "bytes", member["size_bytes"], "columns", ",".join(member.get("columns", [])))
+              for archive in doc["archives"]:
+                  print(f"ARCHIVE {archive['label']} SHA {archive['archive_zip_sha256']}")
+                  for member in archive["files"]:
+                      print("MEMBER", archive["label"], member["path"], "bytes", member["size_bytes"], "columns", ",".join(member.get("columns", [])))
           PY
       - uses: actions/upload-artifact@v4
         if: always()
