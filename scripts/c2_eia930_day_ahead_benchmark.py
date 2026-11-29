@@ -43,9 +43,9 @@ def read_pairs(path, requested_bas=None):
                 mw=float(val)
             except ValueError as exc:
                 raise ValueError(f"line {line}: non-numeric MW") from exc
-            if not math.isfinite(mw) or mw < 0:
-                raise ValueError(f"line {line}: nonfinite or negative MW")
-            # Nonpositive reported demand/forecast is retained in raw EIA
+            if not math.isfinite(mw):
+                raise ValueError(f"line {line}: nonfinite MW")
+            # Nonpositive (including negative anomalous) demand/forecast is retained in raw EIA
             # provenance but is not a valid load forecast pair; exclude its day.
             # Verify duplicates even for invalid/placeholder records.
             key=(ba,hour,kind)
