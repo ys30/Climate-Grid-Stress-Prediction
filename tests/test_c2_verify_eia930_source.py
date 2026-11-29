@@ -31,6 +31,19 @@ class TestSourceProvenance(unittest.TestCase):
             result=verify(*self.fixture(root))
             self.assertTrue(result['passed'],result['issues'])
             self.assertEqual(result['rows'],4)
+    def test_negative_EIA_value_is_a_quality_flag_not_missing_source_row(self):
+        with tempfile.TemporaryDirectory() as root:
+            path,manifest=self.fixture(root,lambda rows:rows[0].update(value="-21897"))
+            result=verify(path,manifest)
+            self.assertTrue(result["passed"],result["issues"])
+            self.assertEqual(result["source_quality_nonpositive_count"],1)
+            self.assertEqual(result["month_row_counts"]["SRP/2025/7"],4)
+            self.assertEqual(result["source_quality_nonpositive_examples"][0]["value_mw"],-21897.0)
+    def test_nonfinite_value_still_rejected(self):
+        with tempfile.TemporaryDirectory() as root:
+            result=verify(*self.fixture(root,lambda rows:rows[0].update(value="NaN")))
+            self.assertFalse(result["passed"])
+            self.assertTrue(any("nonfinite" in x for x in result["issues"]))
     def test_tampering_rejected(self):
         with tempfile.TemporaryDirectory() as root:
             file,manifest=self.fixture(root)
