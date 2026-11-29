@@ -24,6 +24,7 @@ def verify(source_csv, source_manifest):
         issues.append("source SHA-256 differs from acquisition manifest")
     specs={(x["ba"],int(x["year"]),int(x["month"])):x for x in meta.get("month_ba_manifest",[])}
     counts=Counter()
+    flagged_nonpositive=[]
     seen=set()
     rows=0
     with source_csv.open(newline="",encoding="utf-8-sig") as f:
@@ -46,8 +47,10 @@ def verify(source_csv, source_manifest):
                 if r["value"] is not None and r["value"].strip()!="":
                     value=float(r["value"])
                     import math
-                    if not math.isfinite(value) or value<0:
-                        raise ValueError("negative/nonfinite MW")
+                    if not math.isfinite(value):
+                        raise ValueError("nonfinite MW")
+                    if value<=0:
+                        flagged_nonpositive.append({"row":line,"ba":ba,"period":r["period"],"type":kind,"value_mw":value})
                 # UTC hour-ending at 00 belongs to the preceding UTC date.
                 day=(hour-dt.timedelta(hours=1)).date()
                 monthkey=(ba,day.year,day.month)
@@ -101,6 +104,9 @@ def verify(source_csv, source_manifest):
     if not rows:
         issues.append("zero source rows")
     return {"passed":not issues,"issues":issues,"rows":rows,"source_sha256":digest,
+            "source_quality_nonpositive_count":len(flagged_nonpositive),
+            "source_quality_nonpositive_examples":flagged_nonpositive[:100],
+            "quality_note":"Source nonpositive values retained in raw byte-hash and month counts; forecast scorer excludes their paired hours/days.",
             "manifest_months":len(specs),"month_row_counts":{
                 "/".join(map(str,k)):v for k,v in sorted(counts.items())},
             "interpretation":"EIA export integrity only; does not certify upstream API values, forecast issue-time vintage or model skill."}
