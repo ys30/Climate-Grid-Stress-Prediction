@@ -1,0 +1,58 @@
+name: C2 E2 original ERA5 ABC batches 001-010 archive audit
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/c2_e2_audit_partial_real_abc_batches.py'
+      - '.github/workflows/c2-e2-audit-real-abc-batches001-010.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify-original-archived-batches:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ys30/Climate-Grid-Stress-Prediction
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download frozen source plan and ten original successful run artifacts
+        run: |
+          mkdir -p source_plan
+          gh api repos/$GH_REPO/actions/artifacts/15333065441/zip > original_plan.zip
+          unzip -q original_plan.zip -d source_plan
+          for item in "1 46317955133 c2-e2-REAL-ERA5-ABC-original-cohort-7date-batch001-UNAPPROVED" \
+                      "2 46451845879 c2-e2-REAL-ERA5-ABC-original-cohort-7date-batch002-UNAPPROVED" \
+                      "3 46452902700 c2-e2-REAL-ERA5-ABC-original-cohort-7date-batch003-UNAPPROVED"; do
+            set -- $item
+            mkdir -p "archives/batch$1"
+            gh run download "$2" -n "$3" -D "archives/batch$1"
+          done
+          for i in 4 5 6 7 8 9 10; do
+            mkdir -p "archives/batch$i"
+            gh run download 46460991513 -n "c2-e2-REAL-ERA5-ABC-original-cohort-batch$i-UNAPPROVED" -D "archives/batch$i"
+          done
+      - name: Original archive bytes vs 408-date plan and SHA / hour / geography gates
+        run: |
+          python -m scripts.c2_e2_audit_partial_real_abc_batches \
+            --plan source_plan/real_e2_2023_2024_abc_era5_batch_plan.json \
+            --batch 1:archives/batch1/evidence/real_era5_first_batch \
+            --batch 2:archives/batch2/evidence/real_era5_second_batch \
+            --batch 3:archives/batch3/evidence/real_era5_third_batch \
+            --batch 4:archives/batch4/evidence/real_era5_batch \
+            --batch 5:archives/batch5/evidence/real_era5_batch \
+            --batch 6:archives/batch6/evidence/real_era5_batch \
+            --batch 7:archives/batch7/evidence/real_era5_batch \
+            --batch 8:archives/batch8/evidence/real_era5_batch \
+            --batch 9:archives/batch9/evidence/real_era5_batch \
+            --batch 10:archives/batch10/evidence/real_era5_batch \
+            --output audit/real_abc_first_ten_batch_audit.json
+          cat audit/real_abc_first_ten_batch_audit.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: c2-e2-REAL-ERA5-ABC-original-ten-batch-audit
+          path: audit/
+          if-no-files-found: warn
+          retention-days: 30
