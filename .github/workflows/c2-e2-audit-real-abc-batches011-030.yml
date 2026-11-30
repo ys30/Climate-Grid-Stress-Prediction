@@ -1,0 +1,62 @@
+name: C2 E2 original ERA5 ABC batches 011-030 archive audit
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/c2_e2_audit_partial_real_abc_batches.py'
+      - '.github/workflows/c2-e2-audit-real-abc-batches011-030.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify-original-archived-batches:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ys30/Climate-Grid-Stress-Prediction
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download frozen source plan and twenty source-locked original successful matrix artifacts
+        run: |
+          mkdir -p source_plan
+          gh api repos/$GH_REPO/actions/artifacts/15333065441/zip > original_plan.zip
+          unzip -q original_plan.zip -d source_plan
+          for i in $(seq 11 30); do
+            mkdir -p "archives/batch$i"
+            if [ "$i" -le 20 ]; then run=46474667045; else run=46504890206; fi
+            gh run download "$run" -n "c2-e2-REAL-ERA5-ABC-original-cohort-batch$i-UNAPPROVED" -D "archives/batch$i"
+          done
+      - name: Original archive bytes vs 408-date plan and SHA / hour / geography gates
+        run: |
+          python -m scripts.c2_e2_audit_partial_real_abc_batches \
+            --plan source_plan/real_e2_2023_2024_abc_era5_batch_plan.json \
+            --batch 11:archives/batch11/evidence/real_era5_batch \
+            --batch 12:archives/batch12/evidence/real_era5_batch \
+            --batch 13:archives/batch13/evidence/real_era5_batch \
+            --batch 14:archives/batch14/evidence/real_era5_batch \
+            --batch 15:archives/batch15/evidence/real_era5_batch \
+            --batch 16:archives/batch16/evidence/real_era5_batch \
+            --batch 17:archives/batch17/evidence/real_era5_batch \
+            --batch 18:archives/batch18/evidence/real_era5_batch \
+            --batch 19:archives/batch19/evidence/real_era5_batch \
+            --batch 20:archives/batch20/evidence/real_era5_batch \
+            --batch 21:archives/batch21/evidence/real_era5_batch \
+            --batch 22:archives/batch22/evidence/real_era5_batch \
+            --batch 23:archives/batch23/evidence/real_era5_batch \
+            --batch 24:archives/batch24/evidence/real_era5_batch \
+            --batch 25:archives/batch25/evidence/real_era5_batch \
+            --batch 26:archives/batch26/evidence/real_era5_batch \
+            --batch 27:archives/batch27/evidence/real_era5_batch \
+            --batch 28:archives/batch28/evidence/real_era5_batch \
+            --batch 29:archives/batch29/evidence/real_era5_batch \
+            --batch 30:archives/batch30/evidence/real_era5_batch \
+            --output audit/real_abc_batched_011_030_audit.json
+          cat audit/real_abc_batched_011_030_audit.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: c2-e2-REAL-ERA5-ABC-original-batches011-030-audit
+          path: audit/
+          if-no-files-found: warn
+          retention-days: 30
