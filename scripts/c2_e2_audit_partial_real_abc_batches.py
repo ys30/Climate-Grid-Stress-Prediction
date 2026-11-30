@@ -32,7 +32,8 @@ def verify(plan_path, batch_folders, expected_indices):
         # gh run download can flatten the upload root. Reject ambiguous archives.
         manifest_path = folder / "source_provenance.json"
         if not manifest_path.is_file():
-            matches = list(folder.rglob("source_provenance.json"))
+            search_root = folder if folder.exists() else folder.parents[2] if len(folder.parts) >= 3 else folder.parent
+            matches = list(search_root.rglob("source_provenance.json"))
             if len(matches) != 1:
                 raise ValueError(f"expected one provenance file in {folder}; found {len(matches)}")
             folder = matches[0].parent
