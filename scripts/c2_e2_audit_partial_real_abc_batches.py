@@ -29,7 +29,15 @@ def verify(plan_path, batch_folders, expected_indices):
     encountered=set(); weights=None; summaries=[]
     for folder in batch_folders:
         folder=Path(folder)
-        meta=json.loads((folder/"source_provenance.json").read_text())
+        # gh run download can flatten the upload root. Reject ambiguous archives.
+        manifest_path = folder / "source_provenance.json"
+        if not manifest_path.is_file():
+            matches = list(folder.rglob("source_provenance.json"))
+            if len(matches) != 1:
+                raise ValueError(f"expected one provenance file in {folder}; found {len(matches)}")
+            folder = matches[0].parent
+            manifest_path = matches[0]
+        meta=json.loads(manifest_path.read_text())
         i=meta.get("batch_index")
         if not isinstance(i,int) or i not in expected or i in encountered:
             raise ValueError("unexpected or duplicate batch index")
