@@ -1,0 +1,19 @@
+name: C2 E2 59-archive reconciliation entry guards
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/c2_e2_reconcile_all_59_real_abc_archives.py'
+      - 'tests/test_c2_e2_reconcile_all_59_real_abc_archives.py'
+      - '.github/workflows/c2-e2-59-archive-reconcile-tests.yml'
+permissions:
+  contents: read
+jobs:
+  negative-contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -p 'test_c2_e2_reconcile_all_59_real_abc_archives.py' -v
