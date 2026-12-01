@@ -164,6 +164,21 @@ def main():
                                               ("A",a.a),("B",a.b),("C",a.c),
                                               ("baseline_pairs",a.baseline_pairs),
                                               ("baseline_summary",a.baseline_summary))}}
+    stats["by_ba"]={ba:{
+        "original_episode_deletions":sum(x["ba"]==ba for x in rows),
+        "fixed_sign_flips":sum(x["fixed_sign_flip_vs_full"] for x in rows if x["ba"]==ba),
+        "refitted_sign_flips":sum(x["refit_sign_flip_vs_full"] for x in rows if x["ba"]==ba),
+        "changed_historical_control_checks":sum(x["shared_events_with_changed_controls"]>0 for x in rows if x["ba"]==ba),
+        "newly_matched_event_checks":sum(x["newly_matched_event_days"]>0 for x in rows if x["ba"]==ba)
+    } for ba in BAS}
+    stats["primary_adjacent_month_2c"]={ba:{proxy:{
+        "original_episode_exclusions":len([x for x in rows if x["ba"]==ba and x["month_window"]=="adjacent_month" and x["temp_caliper_c"]==2 and x["proxy"]==proxy]),
+        "fixed_sign_flips":sum(x["fixed_sign_flip_vs_full"] for x in rows if x["ba"]==ba and x["month_window"]=="adjacent_month" and x["temp_caliper_c"]==2 and x["proxy"]==proxy),
+        "refitted_sign_flips":sum(x["refit_sign_flip_vs_full"] for x in rows if x["ba"]==ba and x["month_window"]=="adjacent_month" and x["temp_caliper_c"]==2 and x["proxy"]==proxy),
+        "changes_to_historical_controls":sum(x["shared_events_with_changed_controls"] for x in rows if x["ba"]==ba and x["month_window"]=="adjacent_month" and x["temp_caliper_c"]==2 and x["proxy"]==proxy)
+    } for proxy in PROXIES} for ba in BAS}
+    if stats["fixed_sign_flips"]!=58:
+        raise ValueError("original fixed-matching 58/252 LOO sign reversal check not reproduced")
     (out/"episode_loo_reoptimization_summary.json").write_text(json.dumps(stats,indent=2,sort_keys=True)+"\n")
     print(json.dumps({k:v for k,v in stats.items() if k!="source_sha256"},indent=2,sort_keys=True))
 
