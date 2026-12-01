@@ -1,0 +1,47 @@
+name: C2 E2 verified original source manuscript Table 1
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/c2_e2_main_table_from_verified_artifacts.py'
+      - '.github/workflows/c2-e2-source-verified-manuscript-main-table.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  original-source-manuscript-table:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download exact four successful source-locked original historical artifacts
+        run: |
+          mkdir -p source/matching source/ape source/bootstrap source/loo
+          gh run download 46562467526 -n c2-e2-REAL-ABC-51-EVENT-408-DATE-HISTORICAL-MATCHING-UNAPPROVED -D source/matching
+          gh run download 46567644472 -n c2-e2-REAL-ABC-DF-APE-MATCHED-PAIR-SENSITIVITY-NOT-FORECAST-SKILL -D source/ape
+          gh run download 46569462291 -n c2-e2-REAL-APE-14-EPISODE-CONDITIONAL-BOOTSTRAP-NOT-CAUSAL -D source/bootstrap
+          gh run download 46713085449 -n c2-e2-REAL-LOO-PRIMARY-REGION-ROBUSTNESS-SUMMARY -D source/loo
+      - name: Verify source consistency and compose manuscript Table 1
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import subprocess
+          def one(root,pattern):
+              files=list(Path("source",root).rglob(pattern))
+              if len(files)!=1:raise ValueError(f"{root}/{pattern}: expected one source file; found {len(files)}")
+              return str(files[0])
+          subprocess.run(["python","-m","scripts.c2_e2_main_table_from_verified_artifacts",
+            "--matching",one("matching","spatial_proxy_comparison.csv"),
+            "--ape",one("ape","selected_pair_ape_summary.csv"),
+            "--bootstrap",one("bootstrap","original_episode_cluster_bootstrap.csv"),
+            "--loo",one("loo","original_loo_robustness_report.json"),
+            "--out","reports/C2_E2_VERIFIED_MANUSCRIPT_MAIN_TABLE.md"],check=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: c2-e2-REAL-51-EVENT-MANUSCRIPT-TABLE-UNAPPROVED
+          path: reports/C2_E2_VERIFIED_MANUSCRIPT_MAIN_TABLE.*
+          if-no-files-found: error
+          retention-days: 30
