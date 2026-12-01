@@ -1,0 +1,19 @@
+name: C2 E2 original 14-episode bootstrap contracts
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/c2_e2_real_episode_cluster_bootstrap.py'
+      - 'tests/test_c2_e2_real_episode_cluster_bootstrap.py'
+      - '.github/workflows/c2-e2-episode-bootstrap-contracts.yml'
+permissions:
+  contents: read
+jobs:
+  test-episode-clusters:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -p 'test_c2_e2_real_episode_cluster_bootstrap.py' -v
