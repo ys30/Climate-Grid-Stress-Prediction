@@ -1,0 +1,53 @@
+name: C2 E2 original matched APE 14-episode conditional uncertainty
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/c2_e2_real_episode_cluster_bootstrap.py'
+      - '.github/workflows/c2-e2-real-episode-bootstrap.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  original-clustered-ape:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Retrieve source-locked original EIA events and real matched-pair APE archived outputs
+        run: |
+          mkdir -p original/events original/pairs
+          gh run download 46317755553 -n c2-e2-2024-source-locked-original-events-NOT-MODEL -D original/events
+          gh run download 46567644472 -n c2-e2-REAL-ABC-DF-APE-MATCHED-PAIR-SENSITIVITY-NOT-FORECAST-SKILL -D original/pairs
+          find original -type f | sort
+      - name: Bootstrap only original extreme-event episodes, suppress sparse clusters
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import subprocess
+          def one(name):
+              hits=list(Path("original").rglob(name))
+              if len(hits)!=1:
+                  raise ValueError(f"expected one immutable input {name}, found {len(hits)}")
+              return str(hits[0])
+          subprocess.run(["python","-m","scripts.c2_e2_real_episode_cluster_bootstrap",
+            "--events",one("frozen_events_2024.csv"),
+            "--pairs",one("matched_pair_ape_contrasts.csv"),
+            "--original-summary",one("selected_pair_ape_summary.csv"),
+            "--output","results/real_episode_cluster_sensitivity",
+            "--repetitions","3000"],check=True)
+          PY
+          cat results/real_episode_cluster_sensitivity/scientific_caveats.json
+          cat results/real_episode_cluster_sensitivity/original_episode_cluster_bootstrap.csv
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: c2-e2-REAL-APE-14-EPISODE-CONDITIONAL-BOOTSTRAP-NOT-CAUSAL
+          path: results/
+          if-no-files-found: warn
+          retention-days: 30
