@@ -33,8 +33,11 @@ def read_csv(path):
 
 def write_csv(path,rows):
     if not rows: raise ValueError("empty source verified rows")
+    # Empty matched draws intentionally omit derived APE decomposition
+    # fields. The complete union prevents first-row-dependent CSV schemas.
+    fields=list(dict.fromkeys(key for row in rows for key in row))
     with Path(path).open("w",newline="",encoding="utf-8") as f:
-        w=csv.DictWriter(f,fieldnames=list(rows[0]))
+        w=csv.DictWriter(f,fieldnames=fields,extrasaction="raise")
         w.writeheader();w.writerows(rows)
 
 def one_draw(events,controls,draw,weather,original_pairs):
