@@ -49,7 +49,8 @@ def one_draw(event_pool,control_pool,draw,weather,original_map):
         return {"matched_fixed":len(f),"matched_refit":len(r),"common":len(common),
                 "lost":len(lost),"gained":len(gained),
                 "changed_controls_on_common":sum(original[i]!=refit[i] for i in common),
-                "matched_both":False}
+                "matched_both":False,
+                "duplicate_original_event_dates":len(pseudo)-len({e["day"] for e in pseudo})}
     fixed=statistics.mean(f.values())
     intermediate=statistics.mean(h.values())
     rematched=statistics.mean(r.values())
