@@ -1,0 +1,69 @@
+# C2 E2 — Original 51-event / 14-episode historical ERA5 A/B/C analysis
+
+**Status: historical descriptive sensitivity, not approved climate attribution or operational forecast validation.**
+
+## Archived reproducible evidence
+
+- Original 2024 EIA source-locked 51 event BA-days / 14 episodes: [run 46317755553](https://github.com/ys30/Climate-Grid-Stress-Prediction/actions/runs/46317755553).
+- Source-qualified 2023 controls: [run 46317829349](https://github.com/ys30/Climate-Grid-Stress-Prediction/actions/runs/46317829349).
+- 408/408 original UTC dates, 59 ARCO ERA5 batch archives, A/B/C original SHA and hour checks: [run 46560989145](https://github.com/ys30/Climate-Grid-Stress-Prediction/actions/runs/46560989145).
+- Full sample 51-event-day / 1040-control-day A/B/C matching: [run 46562467526](https://github.com/ys30/Climate-Grid-Stress-Prediction/actions/runs/46562467526).
+- Matched-pair EIA D/DF APE contrasts, common-event / different-control audit: [run 46567644472](https://github.com/ys30/Climate-Grid-Stress-Prediction/actions/runs/46567644472).
+- Conditional episode-cluster bootstrap, 3000 draws: [run 46569462291](https://github.com/ys30/Climate-Grid-Stress-Prediction/actions/runs/46569462291).
+
+## Event sample and matching conditions
+
+CISO 17 event BA-days / 5 episodes; AZPS 16 / 5; BPAT 18 / 4. Original eligible historical 2023 controls: CISO 353, AZPS 340, BPAT 347. Same weekday, within 10% observed peak load and one-to-one historical control usage. Same-month or adjacent-month windows and 2, 4 or 6 °C daily mean ERA5 temperature tolerance. Candidate geographic sources A/B/C are unapproved proxy masks.
+
+### Matched event BA-days out of 51
+
+| Matching month window | Temperature caliper | A | B | C |
+|---|---:|---:|---:|---:|
+| Same month | 2 °C | 19 | 18 | 20 |
+| Same month | 4 °C | 21 | 22 | 22 |
+| Same month | 6 °C | 23 | 23 | 22 |
+| Adjacent month | 2 °C | 30 | 32 | 33 |
+| Adjacent month | 4 °C | 35 | 35 | 36 |
+| Adjacent month | 6 °C | 36 | 36 | 36 |
+
+Month-window relaxation changes match coverage markedly. Differences in matched counts are not themselves forecasting-performance differences or causal temperature effects. Identical totals can still hide different selected controls.
+
+## Exploratory matched DF APE contrasts (adjacent-month, ±2°C)
+
+**Definition:** original 2024 event's archived EIA D/DF absolute percentage error minus selected original 2023 control's archived EIA D/DF absolute percentage error, in percentage points (pp). Positive means the retrospective event-day source-recorded APE exceeds that of the selected historical control. Historical original first-issued DF vintage is unverified.
+
+| BA | Proxy | Matched BA-days | Day-weighted APE contrast, pp | Equal-episode mean contrast, pp | Conditional episode-bootstrap 95% interval, pp |
+|---|---|---:|---:|---:|---|
+| CISO | A | 5 | +1.918 | +0.927 | [-3.470, 4.960] |
+| CISO | B | 6 | +0.995 | +1.148 | [-2.794, 5.267] |
+| CISO | C | 6 | +0.706 | -0.329 | [-2.930, 2.926] |
+| AZPS | A | 16 | -0.102 | -0.032 | [-0.778, 0.738] |
+| AZPS | B | 16 | -0.102 | -0.032 | [-0.778, 0.738] |
+| AZPS | C | 16 | -0.102 | -0.032 | [-0.778, 0.714] |
+| BPAT | A | 9 | +0.060 | -0.095 | [-1.761, 1.152] |
+| BPAT | B | 10 | -0.309 | -0.537 | [-2.012, 0.436] |
+| BPAT | C | 11 | +0.553 | +0.532 | [-0.026, 1.178] |
+
+**Interpretation:** No interval in this primary descriptive scenario excludes zero. The episode-weighted mean sometimes reverses the day-weighted mean (e.g. CISO C, BPAT A). The relatively large interval widths reflect the small effective episode sample. Neither a zero-crossing interval nor its sign establishes causal absence/presence of a climate effect.
+
+### Important selection diagnostics
+
+Within the events matched by **all three** proxies for adjacent-month ±2 °C, the exact controls differ in **CISO 1/3** common events, **AZPS 0/16**, and **BPAT 4/8**. Compare common-event selected-control contrasts separately from full proxy-specific matched samples, since their changing denominators can confound naive comparisons.
+
+### Bootstrap methods and restrictions
+
+Original 2024 *episode* identifiers (five CISO, five AZPS, four BPAT) are the resampling clusters, not individual BA-days. Exactly 3000 draws are requested per BA × month-window × caliper × proxy scenario. On each draw, resample original event IDs with replacement and average episode-specific selected-pair mean APE differences among nonempty sampled episodes. The point estimator averages equally among originally matched episodes. Draws containing no matched episode are discarded and counted. When fewer than three original episodes have any matched day, intervals are withheld. This is a **fixed-selection conditional** episode bootstrap: it does not re-run the assignment inside resampling and omits control-selection and forecast issuance-vintage uncertainty. The interval is **exploratory**, not calibrated inferential coverage in this tiny-cluster setting.
+
+## Manuscript positioning
+
+**Main text:** original 51 BA-day / 14-episode cohort design, 408-day original ERA5 source provenance and A/B/C sensitivity, matchability differences and constraints, and primary adjacent-month ±2°C episode-aware contrasts with explicit limitations.
+
+**Supplement:** all 54 BA × window × caliper × proxy matching variants; full event/control changes; complete episode-bootstrap table; source SHA identifiers, selection gate failures, alternative tolerances. Avoid choosing a favorable proxy or window based on the APE contrast's sign.
+
+**Do not claim:** validated BA operating territory or load-weighted exposures; a physically causal climate-change signal; prospective weather-driven electricity forecasting benefit; a day-ahead *first-issued* EIA forecast without verified issue-time vintage; formal statistical significance based on these exploratory intervals.
+
+## Next design gates
+
+1. Re-run pair selection **within each bootstrap replicate** (episode/block resampling) if targeting total selection-related uncertainty; preserve the same original historical controls and prohibit date leakage.
+2. Consider controls' reuse across bootstrap replicates and matching competition; evaluate informative lack of matchability, especially CISO/BPAT, as an outcome instead of ignoring unmatched event episodes.
+3. Identify true historical BA service polygons / validated location weights and issue-time EIA DF vintages before any operational validation, causal model, or PyPSA stress attribution.
