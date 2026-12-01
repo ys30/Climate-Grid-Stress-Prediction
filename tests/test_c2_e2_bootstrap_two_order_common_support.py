@@ -1,7 +1,10 @@
 """Synthetic-only two-order decomposition tests, not observational results."""
 import unittest
+import csv
+import tempfile
+from pathlib import Path
 from datetime import date
-from scripts.c2_e2_bootstrap_two_order_common_support import one_draw
+from scripts.c2_e2_bootstrap_two_order_common_support import one_draw, write_csv
 
 class TestTwoOrderCommonMatching(unittest.TestCase):
     def setUp(self):
@@ -50,6 +53,20 @@ class TestTwoOrderCommonMatching(unittest.TestCase):
         self.assertFalse(r["valid_paired"])
         self.assertEqual(r["duplicate_real_event_days"],2)
         self.assertEqual(r["refit_n"],0)
+
+    def test_csv_preserves_unmatched_and_matched_draws_in_any_order(self):
+        empty=one_draw(self.events,[],("one",),self.weather,{})
+        valid=one_draw(self.events,self.controls,("one",),self.weather,self.original)
+        for ordered in ([empty,valid],[valid,empty]):
+            with tempfile.TemporaryDirectory() as folder:
+                destination=Path(folder)/"results.csv"
+                write_csv(destination,ordered)
+                with destination.open(newline="",encoding="utf-8") as stream:
+                    rows=list(csv.DictReader(stream))
+                self.assertEqual(len(rows),2)
+                self.assertIn("total_pp",rows[0])
+                self.assertIn("valid_common",rows[0])
+                self.assertEqual(sum(r["total_pp"]=="" for r in rows),1)
 
     def test_unknown_original_episode_rejected(self):
         with self.assertRaisesRegex(ValueError,"unknown"):
