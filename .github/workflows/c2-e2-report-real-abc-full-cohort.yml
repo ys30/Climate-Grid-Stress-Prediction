@@ -1,0 +1,46 @@
+name: C2 E2 full-real historical A/B/C descriptive report
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/c2_e2_report_real_abc_full_cohort.py'
+      - '.github/workflows/c2-e2-report-real-abc-full-cohort.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  report-matching:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Retrieve original genuine full-cohort descriptive matching artifact
+        run: |
+          mkdir -p original
+          gh run download 46562467526 -n c2-e2-REAL-ABC-51-EVENT-408-DATE-HISTORICAL-MATCHING-UNAPPROVED -D original
+          find original -type f | sort
+      - name: Generate source-pinned full matching, episode and disagreement report
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import subprocess
+          base=Path("original")
+          def one(name):
+              files=list(base.rglob(name))
+              if len(files)!=1:
+                  raise ValueError(f"expected exactly one {name}, found {len(files)}")
+              return files[0]
+          subprocess.run(["python","-m","scripts.c2_e2_report_real_abc_full_cohort",
+            "--comparison",str(one("spatial_proxy_comparison.csv")),
+            "--changes",str(one("changed_event_control_pairs.csv")),
+            "--output","reports/C2_E2_REAL_ABC_FULL_COHORT_DESCRIPTIVE_2026_11_30.md"],check=True)
+          PY
+          cat reports/C2_E2_REAL_ABC_FULL_COHORT_DESCRIPTIVE_2026_11_30.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: c2-e2-REAL-ABC-51-EVENT-DESCRIPTIVE-SUMMARY-UNAPPROVED
+          path: reports/C2_E2_REAL_ABC_FULL_COHORT_DESCRIPTIVE_2026_11_30.md
+          if-no-files-found: error
+          retention-days: 30
