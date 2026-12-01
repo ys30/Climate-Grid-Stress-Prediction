@@ -101,3 +101,20 @@ The source-locked [real LOO run 46707232392](https://github.com/ys30/Climate-Gri
 These are **highly dependent, scenario-overlapping sensitivity comparisons**, not 252 independent experiments, p-values, or a confidence interval. The matching assignments are held fixed (LOO does **not** re-optimize historical controls after excluding an episode), so this isolates sensitivity of the selected-pair contrast to episode composition, not matching-algorithm selection instability. No inference about climate causality, BA geographic validity or original first-issued DF is licensed.
 
 A more informative primary-scenario (adjacent month, ±2 °C) by-region/by-mask flip count is computed separately by `scripts/c2_e2_summarize_episode_loo_robustness.py`, which requires the original 252-row artifact, preserves all frozen episode exclusions, and refuses to publish if the global 58 sign reversals are not reproduced. Its CI result is not yet included here.
+
+
+### Source-verified leave-one-episode-out robustness breakdown
+
+Source-verified [run 46713085449](https://github.com/ys30/Climate-Grid-Stress-Prediction/actions/runs/46713085449) reconciles the original 252 fixed-pair LOO checks and 58 sign reversals (success). The **90 CISO** exclusions include **16** sign reversals (17.8%); **90 AZPS** exclusions include **21** (23.3%); **72 BPAT** exclusions include **21** (29.2%). These checks overlap extensively across temperature thresholds and proxies; these percentages are descriptive instability frequencies, **not** independent failure probabilities.
+
+In the predeclared descriptive reference scenario (adjacent month, 2 °C daily-mean temperature caliper), the number of original episode deletions yielding a sign reversal is:
+
+| BA | Original independent episodes | A | B | C |
+|---|---:|---:|---:|---:|
+| CISO | 5 | 1/5 | 1/5 | 1/5 |
+| AZPS | 5 | 2/5 | 2/5 | 2/5 |
+| BPAT | 4 | 2/4 | 1/4 | 0/4 |
+
+**Crucial interpretation:** AZPS's 16/16 complete day-level matchability does not remove episode-composition sensitivity; CISO/BPAT combine partial matchability and episode sensitivity. Proxy C's BPAT zero sign flips must not be promoted as model superiority because matching is fixed and sample selection differs. These descriptive checks **cannot** establish predictive accuracy or causal climate effects.
+
+For main-text framing, prioritize coverage and selection instability, not headline APE signs. Full 54-scenario and 252-exclusion diagnostics belong in Supplementary Material. A subsequent author-predeclared, matched-event-control estimand with assignment repeated inside episode resampling is needed before inferential claims.
