@@ -1,0 +1,60 @@
+name: C2 E2 exact episode bootstrap matched-set decomposition
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/c2_e2_bootstrap_matching_decomposition.py'
+      - '.github/workflows/c2-e2-bootstrap-matching-decomposition.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  source-locked-decomposition:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install 'numpy>=1.26,<3' 'scipy>=1.12,<2'
+      - name: Download source-locked original event/control/weather, pairs and pilot outputs
+        run: |
+          mkdir -p original/events original/controls original/matching original/pairs original/pilot
+          gh run download 46317755553 -n c2-e2-2024-source-locked-original-events-NOT-MODEL -D original/events
+          gh run download 46317829349 -n c2-e2-source-verified-2023-historical-control-pool-NOT-MODEL -D original/controls
+          gh run download 46562467526 -n c2-e2-REAL-ABC-51-EVENT-408-DATE-HISTORICAL-MATCHING-UNAPPROVED -D original/matching
+          gh run download 46567644472 -n c2-e2-REAL-ABC-DF-APE-MATCHED-PAIR-SENSITIVITY-NOT-FORECAST-SKILL -D original/pairs
+          gh run download 46730142171 -n c2-e2-REAL-PRIMARY-9-SCENARIO-CLUSTER-BOOTSTRAP-REMATCH-PILOT-NOT-INFERENCE -D original/pilot
+      - name: Re-run paired 600-draw pilot and check exact matched-set decomposition
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import subprocess
+          def one(folder,name):
+              hits=list(Path('original',folder).rglob(name))
+              if len(hits)!=1:
+                  raise ValueError(f'{folder}/{name}: expected exactly one original source: {len(hits)}')
+              return str(hits[0])
+          subprocess.run(['python','-m','scripts.c2_e2_bootstrap_matching_decomposition',
+            '--events',one('events','frozen_events_2024.csv'),
+            '--controls',one('controls','qualified_2023_historical_controls.csv'),
+            '--a',one('matching','candidate_A_cohort_only.csv'),
+            '--b',one('matching','candidate_B_cohort_only.csv'),
+            '--c',one('matching','candidate_C_cohort_only.csv'),
+            '--pairs',one('pairs','matched_pair_ape_contrasts.csv'),
+            '--summary',one('pairs','selected_pair_ape_summary.csv'),
+            '--pilot',one('pilot','original_cluster_bootstrap_refitted_vs_fixed.csv'),
+            '--repetitions','600','--seed','20261201',
+            '--out','results/episode_bootstrap_matching_decomposition'],check=True)
+          PY
+          cat results/episode_bootstrap_matching_decomposition/bootstrap_common_assignment_vs_coverage_summary.csv
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: c2-e2-REAL-BOOTSTRAP-ASSIGNMENT-VS-COVERAGE-DECOMPOSITION-NOT-CAUSAL
+          path: results/
+          if-no-files-found: warn
+          retention-days: 30
