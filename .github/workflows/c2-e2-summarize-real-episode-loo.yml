@@ -1,0 +1,39 @@
+name: C2 E2 real 14 episode LOO source-verified robustness summary
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/c2_e2_summarize_episode_loo_robustness.py'
+      - '.github/workflows/c2-e2-summarize-real-episode-loo.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  original-source-loo-summary:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Retrieve original successful 252-row 14-episode LOO artifact
+        run: |
+          mkdir -p original/loo
+          gh run download 46707232392 -n c2-e2-REAL-14-EPISODE-LEAVE-ONE-OUT-EXPLORATORY-NOT-CAUSAL -D original/loo
+      - name: Reconcile sign flips and emit region/primary-window robustness summaries
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import subprocess
+          files=list(Path("original/loo").rglob("original_episode_leave_one_out_ape_sensitivity.csv"))
+          if len(files)!=1:
+              raise ValueError(f"expected exactly one original LOO CSV: {len(files)}")
+          subprocess.run(["python","-m","scripts.c2_e2_summarize_episode_loo_robustness",
+              "--loo",str(files[0]),"--output","reports/original_episode_loo_summary"],check=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: c2-e2-REAL-LOO-PRIMARY-REGION-ROBUSTNESS-SUMMARY
+          path: reports/original_episode_loo_summary/
+          if-no-files-found: error
+          retention-days: 30
