@@ -171,3 +171,20 @@ In [successful original run 46737598399](https://github.com/ys30/Climate-Grid-St
 | BPAT | C | −0.046 | +0.004 | −0.043 |
 
 The decomposition is **order-dependent, not a causal attribution or bias correction**. Repeated bootstrap event occurrences may reuse the original control in F but require a distinct 2023 control in R. In many draws some previously matched occurrences lose matches; control-reuse constraints and changes to the matched-only denominator are inseparable. The source-verified expanded diagnostic, pseudo-event counts, and all scientific admission caveats are preserved in [the dedicated decomposition report](C2_E2_VERIFIED_600_DRAW_MATCHING_DECOMPOSITION_RESULTS.md). No formal inferential confidence interval is claimed.
+
+
+## Completed two-order bootstrap robustness and common-occurrence controls
+
+The earlier [initial CI failure 46740050183](https://github.com/ys30/Climate-Grid-Stress-Prediction/actions/runs/46740050183) was a CSV schema-export issue triggered by a valid empty-match bootstrap row, not a source-data or calculation validation failure. Field-union CSV export and tests for both empty/valid row orderings were added; the [post-fix real 600 × 9 analysis](https://github.com/ys30/Climate-Grid-Stress-Prediction/actions/runs/46743943035) and [unit tests](https://github.com/ys30/Climate-Grid-Stress-Prediction/actions/runs/46743982518) passed.
+
+The two possible orderings of substitution and changing the selected pseudo-event occurrence set were calculated and validated per paired draw. The symmetrized ordered-decomposition results in pp are:
+
+| BA | A: substitution / coverage / total | B: substitution / coverage / total | C: substitution / coverage / total |
+|---|---|---|---|
+| CISO | +0.275 / +0.216 / +0.491 | −0.124 / +0.299 / +0.175 | −0.285 / +0.448 / +0.163 |
+| AZPS | +0.004 / +0.109 / +0.113 | −0.021 / +0.105 / +0.084 | −0.040 / +0.096 / +0.056 |
+| BPAT | −0.008 / +0.024 / +0.016 | +0.169 / −0.049 / +0.121 | −0.053 / +0.010 / −0.043 |
+
+For the **identical matched pseudo-event occurrence intersection**, the historical-control substitution alone gives CISO A/B/C **+0.317 / −0.148 / −0.387 pp**, AZPS **−0.004 / −0.029 / −0.049 pp**, and BPAT **−0.019 / +0.180 / −0.059 pp**. This common-set analysis prevents changes in selected event occurrence membership *within the intersection* but remains conditioned on selected matchability.
+
+These are **not** Shapley causal contributions, corrected selection bias, calibrated intervals, verified first-issued forecast skill, or model-ready BA geography. The full reverse/forward audit, mathematical identities, original source chain, and CI failure/recovery evidence are in [the dedicated verified report](C2_E2_VERIFIED_TWO_ORDER_COMMON_SUPPORT_RESULTS.md). The sample remains 51 original BA-event days across only 14 original episodes.
