@@ -49,9 +49,9 @@ def generate(matching,ape,bootstrap,loo, output):
         "All geographic proxies remain **UNAPPROVED**; EIA original DF",
         "first-issue vintages and causal climate effects are **UNVERIFIED**.",
         "",
-        "| BA | Candidate spatial proxy | Matched original event BA-days |",
-        " Day-weighted event−control APE (pp) | Episode-equal APE contrast (pp) |",
-        " Exploratory conditional 95% episode bootstrap interval (pp) |",
+        "| BA | Candidate spatial proxy | Matched original event BA-days |"
+        " Day-weighted event−control APE (pp) | Episode-equal APE contrast (pp) |"
+        " Exploratory conditional 95% episode bootstrap interval (pp) |"
         " LOO sign flips / original episodes |",
         "|---|---|---:|---:|---:|---|---:|"
     ]
