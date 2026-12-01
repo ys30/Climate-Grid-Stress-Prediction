@@ -152,3 +152,22 @@ The changed-control assignment measure in the second table counts changes on ove
 **Interpretation:** Historical control competition drives appreciable post-deletion instability in CISO and AZPS, whereas BPAT has fewer opportunities to restore originally unmatched event days and retains episode-composition sign sensitivity in these descriptive checks. A reduction from 58 to 33 sign reversals is **not** bias correction or a statistical power gain; it is a direct demonstration of *dependence on how the assignment problem is recomputed*.
 
 **Outstanding barriers:** unapproved BA operating geography, unverified original issue-time D/DF vintage, no independently authenticated external source archive beyond original workflow provenance, no causal climate signal. This LOO refitting is still **not** a reoptimization-within-bootstrap inferential interval. These limitations must remain in the main Results and Discussion.
+
+
+## Bootstrap reoptimization: source-verified two-term matched-set decomposition
+
+In [successful original run 46737598399](https://github.com/ys30/Climate-Grid-Stress-Prediction/actions/runs/46737598399), the genuine original 600-draw paired episode-bootstrap pilot was reproduced and decomposed on **all nine BA × candidate-proxy reference scenarios**. For each valid draw define F (frozen control assignments over original matched pseudo-event occurrences), H (identical F occurrence set with R's controls substituted on the overlap), and R (new one-to-one refitted assignments on refitted matched occurrences). The checked identity is **R − F = (H − F) + (R − H)**.
+
+| BA | Mask | Common-occurrence control substitution H−F (pp) | Coverage and denominator residual R−H (pp) | Total rematched-minus-fixed R−F (pp) |
+|---|---|---:|---:|---:|
+| CISO | A | +0.285 | +0.206 | +0.491 |
+| CISO | B | −0.104 | +0.279 | +0.175 |
+| CISO | C | −0.269 | +0.432 | +0.163 |
+| AZPS | A | +0.011 | +0.101 | +0.113 |
+| AZPS | B | −0.013 | +0.097 | +0.084 |
+| AZPS | C | −0.032 | +0.088 | +0.056 |
+| BPAT | A | +0.002 | +0.013 | +0.016 |
+| BPAT | B | +0.159 | −0.038 | +0.121 |
+| BPAT | C | −0.046 | +0.004 | −0.043 |
+
+The decomposition is **order-dependent, not a causal attribution or bias correction**. Repeated bootstrap event occurrences may reuse the original control in F but require a distinct 2023 control in R. In many draws some previously matched occurrences lose matches; control-reuse constraints and changes to the matched-only denominator are inseparable. The source-verified expanded diagnostic, pseudo-event counts, and all scientific admission caveats are preserved in [the dedicated decomposition report](C2_E2_VERIFIED_600_DRAW_MATCHING_DECOMPOSITION_RESULTS.md). No formal inferential confidence interval is claimed.
