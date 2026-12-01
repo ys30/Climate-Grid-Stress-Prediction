@@ -1,0 +1,51 @@
+name: C2 E2 original ERA5 ABC batches 031-040 archive audit
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/c2_e2_audit_partial_real_abc_batches.py'
+      - '.github/workflows/c2-e2-audit-real-abc-batches031-040.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify-original-archived-batches:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ys30/Climate-Grid-Stress-Prediction
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download frozen source plan and ten source-locked original successful matrix artifacts
+        run: |
+          mkdir -p source_plan
+          gh api repos/$GH_REPO/actions/artifacts/15333065441/zip > original_plan.zip
+          unzip -q original_plan.zip -d source_plan
+          for i in $(seq 31 40); do
+            mkdir -p "archives/batch$i"
+            gh run download 46513259742 -n "c2-e2-REAL-ERA5-ABC-original-cohort-batch$i-UNAPPROVED" -D "archives/batch$i"
+          done
+      - name: Original archive bytes vs 408-date plan and SHA / hour / geography gates
+        run: |
+          python -m scripts.c2_e2_audit_partial_real_abc_batches \
+            --plan source_plan/real_e2_2023_2024_abc_era5_batch_plan.json \
+            --batch 31:archives/batch31/evidence/real_era5_batch \
+            --batch 32:archives/batch32/evidence/real_era5_batch \
+            --batch 33:archives/batch33/evidence/real_era5_batch \
+            --batch 34:archives/batch34/evidence/real_era5_batch \
+            --batch 35:archives/batch35/evidence/real_era5_batch \
+            --batch 36:archives/batch36/evidence/real_era5_batch \
+            --batch 37:archives/batch37/evidence/real_era5_batch \
+            --batch 38:archives/batch38/evidence/real_era5_batch \
+            --batch 39:archives/batch39/evidence/real_era5_batch \
+            --batch 40:archives/batch40/evidence/real_era5_batch \
+            --output audit/real_abc_batched_031_040_audit.json
+          cat audit/real_abc_batched_031_040_audit.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: c2-e2-REAL-ERA5-ABC-original-batches031-040-audit
+          path: audit/
+          if-no-files-found: warn
+          retention-days: 30
