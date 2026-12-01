@@ -92,3 +92,12 @@ All figures are source-log reported, not inferential uncertainty estimates. The 
 **Implications:** BPAT matched dates have lower original EIA D/DF APE than unmatched dates under each candidate mask; CISO's sign and magnitude depend on the mask. AZPS has no unmatched events in this scenario. Matching may therefore select nonrepresentative subsets, so analysis restricted to matched events should not be generalized to all 51 events. The diagnostic detects imbalance but does **not** correct it. No first-issue-time DF provenance, BA geography or climate causality is established.
 
 **Additional sensitivity needed:** leave-one-original-episode-out matched event/control contrasts, because the effective independent event count is only 4–5 episodes per BA, and reassess match coverage and contrast under alternative same/adjacent month windows.
+
+
+## Leave-one-original-episode-out (LOO) stability result
+
+The source-locked [real LOO run 46707232392](https://github.com/ys30/Climate-Grid-Stress-Prediction/actions/runs/46707232392) passed, with archived artifact `15522051811`. Across **54 original BA × month-window × temperature-caliper × A/B/C scenarios**, each of the **4–5 frozen original episodes per BA** was omitted once: **252** correlated LOO comparisons, with **58** sign flips of the selected-event-minus-control mean EIA D/DF APE contrast (**23.0% of leave-one-episode exclusions**).
+
+These are **highly dependent, scenario-overlapping sensitivity comparisons**, not 252 independent experiments, p-values, or a confidence interval. The matching assignments are held fixed (LOO does **not** re-optimize historical controls after excluding an episode), so this isolates sensitivity of the selected-pair contrast to episode composition, not matching-algorithm selection instability. No inference about climate causality, BA geographic validity or original first-issued DF is licensed.
+
+A more informative primary-scenario (adjacent month, ±2 °C) by-region/by-mask flip count is computed separately by `scripts/c2_e2_summarize_episode_loo_robustness.py`, which requires the original 252-row artifact, preserves all frozen episode exclusions, and refuses to publish if the global 58 sign reversals are not reproduced. Its CI result is not yet included here.
