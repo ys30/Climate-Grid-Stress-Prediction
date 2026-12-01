@@ -88,9 +88,22 @@ def analyze(events_path, controls_path, weather):
                 selections={m:membership[(ba,month,caliper,m)] for m in ("A","B","C")}
                 shared=set.intersection(*(set(d) for d in selections.values()))
                 changes=sum(len({selections[m][day] for m in ("A","B","C")})>1 for day in shared)
+                # Hold the original matched event set constant across A/B/C.
+                # Event APE is identical, so any difference is selection of
+                # historical controls, not an estimated forecasting skill gain.
+                events_by_day={e["day"]:e for e in events if e["ba"]==ba}
+                controls_by_day={c["day"]:c for c in controls if c["ba"]==ba}
+                metrics={}
+                for mask in ("A","B","C"):
+                    diffs=[events_by_day[day]["ape"] -
+                           controls_by_day[selections[mask][day]]["ape"]
+                           for day in sorted(shared)]
+                    metrics[f"{mask}_common_event_mean_ape_contrast_pp"]=(
+                        f"{statistics.mean(diffs):.8f}" if diffs else "")
                 common.append({"ba":ba,"month_window":month,"temp_caliper_c":caliper,
                                "matched_under_all_three_proxies":len(shared),
-                               "common_matched_events_with_different_controls":changes})
+                               "common_matched_events_with_different_controls":changes,
+                               **metrics})
     return rows,summaries,common
 
 def main():
