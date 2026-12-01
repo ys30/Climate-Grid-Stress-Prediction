@@ -1,0 +1,69 @@
+name: C2 E2 real ERA5 ABC frozen-cohort batches 051-059
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/c2-e2-real-abc-cohort-batches051-059.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  real-era5-abc:
+    name: Genuine ERA5 A/B/C batch ${{ matrix.batch }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        batch: [51, 52, 53, 54, 55, 56, 57, 58, 59]
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install public gridded ERA5 dependencies
+        run: python -m pip install 'numpy>=1.26' 'xarray>=2024.5' 'shapely>=2.0' 'pyproj>=3.5' 'zarr>=3,<4' 'gcsfs>=2025.3'
+      - name: Obtain identical source-locked acquisition plan and spatial weight artifacts
+        run: |
+          mkdir -p original/plan original/A original/B original/C
+          for item in "15333065441 plan" "14095761221 A" "14136921978 B" "14142580281 C"; do
+            set -- $item
+            curl --fail --location --retry 3 \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/ys30/Climate-Grid-Stress-Prediction/actions/artifacts/$1/zip" -o "original/$2.zip"
+            unzip -q "original/$2.zip" -d "original/$2"
+          done
+      - name: Retrieve seven genuine source-frozen UTC ERA5 days per batch
+        run: |
+          python -u -m scripts.c2_e2_real_abc_source_batch \
+            --plan original/plan/real_e2_2023_2024_abc_era5_batch_plan.json \
+            --batch-index ${{ matrix.batch }} \
+            --a original/A/e1_exploratory/exploratory_BA_grid_weights_UNAPPROVED.csv \
+            --b original/B/C2_TIGER2024_EIA861_COUNTY_ERA5_AREA_WEIGHTS_UNAPPROVED.csv \
+            --c original/C/C2_ERA5_PROXY_C_CENSUS2020_COUNTY_POPULATION_UNAPPROVED.csv \
+            --c-manifest original/C/C2_PROXY_C_POPULATION_SOURCE_PROVENANCE.json \
+            --out evidence/real_era5_batch
+      - name: Validate original source output presence
+        run: |
+          test -s evidence/real_era5_batch/source_provenance.json
+          test -s evidence/real_era5_batch/real_era5_abc_batch_$(printf '%03d' ${{ matrix.batch }})_daily.csv
+          python - <<'PY'
+          import json, pathlib, os
+          p=json.loads(pathlib.Path("evidence/real_era5_batch/source_provenance.json").read_text())
+          n=int(os.environ["BATCH"])
+          assert p["batch_index"]==n and p["n_daily_BA_proxy_rows"]==(24 if n==59 else 84)
+          assert p["geography_approved"] is False and p["model_training_permitted"] is False
+          PY
+        env:
+          BATCH: ${{ matrix.batch }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: c2-e2-REAL-ERA5-ABC-original-cohort-batch${{ matrix.batch }}-UNAPPROVED
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 30
