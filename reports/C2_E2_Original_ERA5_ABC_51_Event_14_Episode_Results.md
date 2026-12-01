@@ -67,3 +67,28 @@ Original 2024 *episode* identifiers (five CISO, five AZPS, four BPAT) are the re
 1. Re-run pair selection **within each bootstrap replicate** (episode/block resampling) if targeting total selection-related uncertainty; preserve the same original historical controls and prohibit date leakage.
 2. Consider controls' reuse across bootstrap replicates and matching competition; evaluate informative lack of matchability, especially CISO/BPAT, as an outcome instead of ignoring unmatched event episodes.
 3. Identify true historical BA service polygons / validated location weights and issue-time EIA DF vintages before any operational validation, causal model, or PyPSA stress attribution.
+
+
+## Matched-versus-unmatched event selection diagnostic (December 2026)
+
+The original 54-scenario matched-vs-unmatched source event check passed in [run 46703095463](https://github.com/ys30/Climate-Grid-Stress-Prediction/actions/runs/46703095463), archived artifact `15515963226`. It compares the frozen original **2024 event's own** EIA D/DF APE, not matched-pair event-minus-control APE, and therefore measures descriptive selection imbalance only.
+
+### Adjacent-month, ±2°C candidate geographic proxies
+
+| BA | Proxy | Matched / all event BA-days | Matched event original APE (%) | Unmatched event original APE (%) | Difference (pp) |
+|---|---|---:|---:|---:|---:|
+| CISO | A | 5/17 | 4.3520 | 3.3876 | +0.9644 |
+| CISO | B | 6/17 | 3.6577 | 3.6787 | -0.0210 |
+| CISO | C | 6/17 | 3.9024 | 3.5452 | +0.3572 |
+| AZPS | A | 16/16 | 1.8823 | N/A | N/A |
+| AZPS | B | 16/16 | 1.8823 | N/A | N/A |
+| AZPS | C | 16/16 | 1.8823 | N/A | N/A |
+| BPAT | A | 9/18 | 2.0249 | 2.2734 | -0.2485 |
+| BPAT | B | 10/18 | 1.8676 | 2.5012 | -0.6335 |
+| BPAT | C | 11/18 | 1.8907 | 2.5554 | -0.6647 |
+
+All figures are source-log reported, not inferential uncertainty estimates. The primary selection diagnostic uses the original **event** APE only. It does not compare an event against its selected historical **control**; those contrasts are in the previous section.
+
+**Implications:** BPAT matched dates have lower original EIA D/DF APE than unmatched dates under each candidate mask; CISO's sign and magnitude depend on the mask. AZPS has no unmatched events in this scenario. Matching may therefore select nonrepresentative subsets, so analysis restricted to matched events should not be generalized to all 51 events. The diagnostic detects imbalance but does **not** correct it. No first-issue-time DF provenance, BA geography or climate causality is established.
+
+**Additional sensitivity needed:** leave-one-original-episode-out matched event/control contrasts, because the effective independent event count is only 4–5 episodes per BA, and reassess match coverage and contrast under alternative same/adjacent month windows.
