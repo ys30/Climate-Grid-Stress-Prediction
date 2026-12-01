@@ -1,0 +1,91 @@
+name: C2 E2 REAL frozen 51-event ABC historical matching descriptive
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/c2-e2-full-real-abc-historical-match.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  frozen-real-abc-e2-descriptive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ys30/Climate-Grid-Stress-Prediction
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install deterministic historical one-to-one matching dependencies
+        run: python -m pip install 'numpy>=1.26,<3' 'scipy>=1.12,<2'
+      - name: Retrieve original immutable cohort and genuine archived 408-date A/B/C ERA5
+        run: |
+          mkdir -p original/events original/controls original/weather original/plan
+          gh run download 46317755553 -n c2-e2-2024-source-locked-original-events-NOT-MODEL -D original/events
+          gh run download 46317829349 -n c2-e2-source-verified-2023-historical-control-pool-NOT-MODEL -D original/controls
+          gh run download 46560989145 -n c2-e2-GENUINE-ERA5-ABC-408-DATE-59-ARCHIVE-AUDIT-UNAPPROVED -D original/weather
+          gh run download 46317881653 -n c2-e2-REAL-source-cohort-ABC-ERA5-extraction-plan-NOT-WEATHER -D original/plan
+          find original -type f -print | sort
+      - name: Confirm original archived event and control SHA match the 408-date acquisition plan
+        run: |
+          python - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          def one(pattern):
+              files=list(Path("original").rglob(pattern))
+              if len(files)!=1:
+                  raise ValueError(f"expected exactly one {pattern}; found {len(files)}")
+              return files[0]
+          event=one("frozen_events_2024.csv")
+          control=one("qualified_2023_historical_controls.csv")
+          plan=one("real_e2_2023_2024_abc_era5_batch_plan.json")
+          expected=json.loads(plan.read_text())["upstream_cohort_csv_sha256"]
+          for name,path in (("2024_events",event),("2023_controls",control)):
+              actual=hashlib.sha256(path.read_bytes()).hexdigest()
+              if actual!=expected[name]:
+                  raise ValueError(f"{name} SHA differs from original 408-date plan")
+          weather=one("all_batches_source_manifest.json")
+          metadata=json.loads(weather.read_text())
+          if metadata.get("n_source_days")!=408 or metadata.get("n_ba_proxy_days")!=4896 or metadata.get("all_expected_utc_dates_complete") is not True or metadata.get("historical_ba_geography_approved") is not False:
+              raise ValueError("full genuine ERA5 408-date source gate not met")
+          Path("source_paths.env").write_text(
+              f"EVENT={event}\nCONTROL={control}\nWEATHER={weather.parent}\n")
+          print("Verified original frozen events, controls, and full genuine ERA5 archived merge")
+          PY
+      - name: Subset only frozen original 2024 events and 2023 controls
+        run: |
+          source source_paths.env
+          python -m scripts.c2_e2_select_frozen_cohort_weather \
+            --merged "$WEATHER" --events "$EVENT" --controls "$CONTROL" \
+            --out results/cohort_only
+      - name: Fail-closed 51-event and 14-episode full-cohort A/B/C exposure preflight
+        run: |
+          source source_paths.env
+          python -m scripts.c2_e2_frozen_cohort_gate \
+            --events "$EVENT" --controls "$CONTROL" \
+            --exposure A:results/cohort_only/candidate_A_cohort_only.csv \
+            --exposure B:results/cohort_only/candidate_B_cohort_only.csv \
+            --exposure C:results/cohort_only/candidate_C_cohort_only.csv \
+            --output results/frozen_e2_preflight.json
+      - name: Original same-weekday load ±10% and real weather ±2/4/6 degree matched comparison
+        run: |
+          source source_paths.env
+          python -m scripts.c2_e2_spatial_proxy_matching_robustness \
+            --events "$EVENT" --controls "$CONTROL" \
+            --exposure A:results/cohort_only/candidate_A_cohort_only.csv \
+            --exposure B:results/cohort_only/candidate_B_cohort_only.csv \
+            --exposure C:results/cohort_only/candidate_C_cohort_only.csv \
+            --output results/real_abc_original_cohort_matching
+          cat results/frozen_e2_preflight.json
+          cat results/real_abc_original_cohort_matching/spatial_proxy_comparison.csv
+          cat results/real_abc_original_cohort_matching/admission.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: c2-e2-REAL-ABC-51-EVENT-408-DATE-HISTORICAL-MATCHING-UNAPPROVED
+          path: results/
+          if-no-files-found: warn
+          retention-days: 30
