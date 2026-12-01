@@ -1,0 +1,63 @@
+name: C2 E2 source-verified common matched bootstrap and two-order decomposition
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/c2_e2_bootstrap_two_order_common_support.py'
+      - '.github/workflows/c2-e2-bootstrap-two-order-common-support.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify-original-paired-draws:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install 'numpy>=1.26,<3' 'scipy>=1.12,<2'
+      - name: Download immutable original EIA/ERA5 and two successful original bootstrap artifacts
+        run: |
+          mkdir -p original/events original/controls original/matching original/pairs original/pilot original/decomposition
+          gh run download 46317755553 -n c2-e2-2024-source-locked-original-events-NOT-MODEL -D original/events
+          gh run download 46317829349 -n c2-e2-source-verified-2023-historical-control-pool-NOT-MODEL -D original/controls
+          gh run download 46562467526 -n c2-e2-REAL-ABC-51-EVENT-408-DATE-HISTORICAL-MATCHING-UNAPPROVED -D original/matching
+          gh run download 46567644472 -n c2-e2-REAL-ABC-DF-APE-MATCHED-PAIR-SENSITIVITY-NOT-FORECAST-SKILL -D original/pairs
+          gh run download 46730142171 -n c2-e2-REAL-PRIMARY-9-SCENARIO-CLUSTER-BOOTSTRAP-REMATCH-PILOT-NOT-INFERENCE -D original/pilot
+          gh run download 46737598399 -n c2-e2-REAL-BOOTSTRAP-ASSIGNMENT-VS-COVERAGE-DECOMPOSITION-NOT-CAUSAL -D original/decomposition
+      - name: Replay 600 paired draws per BA/proxy and test forward/reverse identities
+        run: |
+          python - <<'PY'
+          import subprocess
+          from pathlib import Path
+          def one(folder,name):
+              paths=list(Path('original',folder).rglob(name))
+              if len(paths)!=1:
+                  raise ValueError(f'{folder}/{name}: require exactly one verified file; got {len(paths)}')
+              return str(paths[0])
+          subprocess.run(['python','-m','scripts.c2_e2_bootstrap_two_order_common_support',
+            '--events',one('events','frozen_events_2024.csv'),
+            '--controls',one('controls','qualified_2023_historical_controls.csv'),
+            '--a',one('matching','candidate_A_cohort_only.csv'),
+            '--b',one('matching','candidate_B_cohort_only.csv'),
+            '--c',one('matching','candidate_C_cohort_only.csv'),
+            '--pairs',one('pairs','matched_pair_ape_contrasts.csv'),
+            '--summary',one('pairs','selected_pair_ape_summary.csv'),
+            '--previous',one('decomposition','bootstrap_common_assignment_vs_coverage_summary.csv'),
+            '--pilot',one('pilot','original_cluster_bootstrap_refitted_vs_fixed.csv'),
+            '--reps','600','--seed','20261201',
+            '--out','results/two_order_common_support'],check=True)
+          PY
+          cat results/two_order_common_support/scientific_admission.json
+          cat results/two_order_common_support/bootstrap_two_order_common_set_summary.csv
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: c2-e2-REAL-COMMON-EVENT-AND-TWO-ORDER-BOOTSTRAP-NOT-CAUSAL
+          path: results/
+          if-no-files-found: warn
+          retention-days: 30
