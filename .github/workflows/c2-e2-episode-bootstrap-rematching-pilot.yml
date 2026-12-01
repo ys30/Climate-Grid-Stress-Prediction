@@ -1,0 +1,59 @@
+name: C2 E2 primary episode bootstrap with historical control rematching pilot
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/c2_e2_episode_bootstrap_rematching_pilot.py'
+      - '.github/workflows/c2-e2-episode-bootstrap-rematching-pilot.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  source-pinned-episode-rematching-bootstrap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install 'numpy>=1.26,<3' 'scipy>=1.12,<2'
+      - name: Retrieve exact original 2024 event, 2023 control, ERA5 A/B/C and matched-pair artifacts
+        run: |
+          mkdir -p original/events original/controls original/matching original/pairs
+          gh run download 46317755553 -n c2-e2-2024-source-locked-original-events-NOT-MODEL -D original/events
+          gh run download 46317829349 -n c2-e2-source-verified-2023-historical-control-pool-NOT-MODEL -D original/controls
+          gh run download 46562467526 -n c2-e2-REAL-ABC-51-EVENT-408-DATE-HISTORICAL-MATCHING-UNAPPROVED -D original/matching
+          gh run download 46567644472 -n c2-e2-REAL-ABC-DF-APE-MATCHED-PAIR-SENSITIVITY-NOT-FORECAST-SKILL -D original/pairs
+      - name: Exact frozen matching replay followed by paired episode resamples and rematching
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import subprocess
+          def one(folder,name):
+              candidates=list(Path('original',folder).rglob(name))
+              if len(candidates)!=1:
+                  raise ValueError(f'expected exactly one {folder}/{name}, found {len(candidates)}')
+              return str(candidates[0])
+          subprocess.run(['python','-m','scripts.c2_e2_episode_bootstrap_rematching_pilot',
+            '--events',one('events','frozen_events_2024.csv'),
+            '--controls',one('controls','qualified_2023_historical_controls.csv'),
+            '--a',one('matching','candidate_A_cohort_only.csv'),
+            '--b',one('matching','candidate_B_cohort_only.csv'),
+            '--c',one('matching','candidate_C_cohort_only.csv'),
+            '--pairs',one('pairs','matched_pair_ape_contrasts.csv'),
+            '--summary',one('pairs','selected_pair_ape_summary.csv'),
+            '--repetitions','600','--seed','20261201',
+            '--out','results/cluster_bootstrap_rematching_pilot'],check=True)
+          PY
+          cat results/cluster_bootstrap_rematching_pilot/original_cluster_bootstrap_refitted_vs_fixed.csv
+          cat results/cluster_bootstrap_rematching_pilot/scientific_admission.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: c2-e2-REAL-PRIMARY-9-SCENARIO-CLUSTER-BOOTSTRAP-REMATCH-PILOT-NOT-INFERENCE
+          path: results/
+          if-no-files-found: warn
+          retention-days: 30
