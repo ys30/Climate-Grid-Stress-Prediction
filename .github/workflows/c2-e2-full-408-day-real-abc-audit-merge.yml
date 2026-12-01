@@ -1,0 +1,78 @@
+name: C2 E2 all 59 genuine ERA5 ABC archives full-cohort gate
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows:
+      - C2 E2 real ERA5 ABC frozen-cohort batches 041-050
+      - C2 E2 real ERA5 ABC frozen-cohort batches 051-059
+    types: [completed]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  source-archive-408-day-reconciliation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ys30/Climate-Grid-Stress-Prediction
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify both original final source runs succeeded before full reconciliation
+        id: readiness
+        run: |
+          a=$(gh api repos/$GH_REPO/actions/runs/46556989842 --jq '.conclusion')
+          b=$(gh api repos/$GH_REPO/actions/runs/46557007038 --jq '.conclusion')
+          if [ "$a" != "success" ] || [ "$b" != "success" ]; then
+            echo "One or more final source batches not successful: 041-050=$a, 051-059=$b"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Download frozen original 408-date source plan and all 59 archived batches
+        if: steps.readiness.outputs.ready == 'true'
+        run: |
+          mkdir -p source_plan archives
+          gh api repos/$GH_REPO/actions/artifacts/15333065441/zip > original_plan.zip
+          unzip -q original_plan.zip -d source_plan
+          for i in $(seq 1 59); do
+            mkdir -p "archives/batch$i"
+            if [ "$i" -eq 1 ]; then
+              run=46317955133
+              item="c2-e2-REAL-ERA5-ABC-original-cohort-7date-batch001-UNAPPROVED"
+            elif [ "$i" -eq 2 ]; then
+              run=46451845879
+              item="c2-e2-REAL-ERA5-ABC-original-cohort-7date-batch002-UNAPPROVED"
+            elif [ "$i" -eq 3 ]; then
+              run=46452902700
+              item="c2-e2-REAL-ERA5-ABC-original-cohort-7date-batch003-UNAPPROVED"
+            else
+              if [ "$i" -le 10 ]; then run=46460991513
+              elif [ "$i" -le 20 ]; then run=46474667045
+              elif [ "$i" -le 30 ]; then run=46504890206
+              elif [ "$i" -le 40 ]; then run=46513259742
+              elif [ "$i" -le 50 ]; then run=46556989842
+              else run=46557007038
+              fi
+              item="c2-e2-REAL-ERA5-ABC-original-cohort-batch$i-UNAPPROVED"
+            fi
+            gh run download "$run" -n "$item" -D "archives/batch$i"
+          done
+      - name: Independent full original archive audit and 408-day A/B/C merge
+        if: steps.readiness.outputs.ready == 'true'
+        run: |
+          python -m scripts.c2_e2_reconcile_all_59_real_abc_archives \
+            --plan source_plan/real_e2_2023_2024_abc_era5_batch_plan.json \
+            --archives archives \
+            --out evidence/frozen_408_day_real_abc
+          test -s evidence/frozen_408_day_real_abc/original_59_batch_archive_audit.json
+          test -s evidence/frozen_408_day_real_abc/candidate_A_real_era5_daily.csv
+          test -s evidence/frozen_408_day_real_abc/candidate_B_real_era5_daily.csv
+          test -s evidence/frozen_408_day_real_abc/candidate_C_real_era5_daily.csv
+      - uses: actions/upload-artifact@v4
+        if: steps.readiness.outputs.ready == 'true'
+        with:
+          name: c2-e2-GENUINE-ERA5-ABC-408-DATE-59-ARCHIVE-AUDIT-UNAPPROVED
+          path: evidence/frozen_408_day_real_abc/
+          if-no-files-found: error
+          retention-days: 30
