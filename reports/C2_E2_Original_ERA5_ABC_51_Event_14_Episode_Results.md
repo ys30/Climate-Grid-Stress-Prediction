@@ -118,3 +118,37 @@ In the predeclared descriptive reference scenario (adjacent month, 2 °C daily-m
 **Crucial interpretation:** AZPS's 16/16 complete day-level matchability does not remove episode-composition sensitivity; CISO/BPAT combine partial matchability and episode sensitivity. Proxy C's BPAT zero sign flips must not be promoted as model superiority because matching is fixed and sample selection differs. These descriptive checks **cannot** establish predictive accuracy or causal climate effects.
 
 For main-text framing, prioritize coverage and selection instability, not headline APE signs. Full 54-scenario and 252-exclusion diagnostics belong in Supplementary Material. A subsequent author-predeclared, matched-event-control estimand with assignment repeated inside episode resampling is needed before inferential claims.
+
+
+## Reoptimized original-episode LOO: historical control selection, not only event composition
+
+The [source-locked reoptimized original 252-scenario episode LOO run 46720511767](https://github.com/ys30/Climate-Grid-Stress-Prediction/actions/runs/46720511767) completed successfully; synthetic contract tests also passed in [run 46720511671](https://github.com/ys30/Climate-Grid-Stress-Prediction/actions/runs/46720511671). The original 51 event BA-days, 14 episodes, 2023 control pool, source candidate ERA5 A/B/C masks and *all 54 full-cohort original assignment maps* were verified before deletion analyses.
+
+Previously, original-episode LOO deleted each episode without reoptimizing 2023 controls; the 252 overlapping checks yielded 58 selected-pair mean APE sign flips. Reoptimization after deletion reduced flips to 33, with 25 checks having disagreement between fixed- and refitted-LOO signs. The refitted analyses selected new original event days in 55 checks and changed at least one historical control on common events in 71 checks.
+
+| BA | Original LOO checks | Fixed-pair sign flips | Reoptimized-control sign flips | Checks with changed common-event controls | Checks with newly matched events |
+|---|---:|---:|---:|---:|---:|
+| CISO | 90 | 16 | 3 | 19 | 37 |
+| AZPS | 90 | 21 | 9 | 44 | 18 |
+| BPAT | 72 | 21 | 21 | 8 | 0 |
+| **Total** | **252** | **58** | **33** | **71** | **55** |
+
+The reference adjacent-month/±2°C scenario shows the following original-episode exclusions causing sign reversals:
+
+| BA | Candidate proxy | Fixed-pair sign flips | Reoptimized sign flips | Changed-control event assignments (summed over episode exclusions) |
+|---|---|---:|---:|---:|
+| CISO | A | 1/5 | 0/5 | 0 |
+| CISO | B | 1/5 | 0/5 | 1 |
+| CISO | C | 1/5 | 0/5 | 2 |
+| AZPS | A | 2/5 | 0/5 | 6 |
+| AZPS | B | 2/5 | 0/5 | 8 |
+| AZPS | C | 2/5 | 0/5 | 9 |
+| BPAT | A | 2/4 | 2/4 | 1 |
+| BPAT | B | 1/4 | 1/4 | 1 |
+| BPAT | C | 0/4 | 0/4 | 0 |
+
+The changed-control assignment measure in the second table counts changes on overlapping event days **across repeated episode deletions**, not independent unique control dates. The counts of checks with newly matchable events similarly describe overlapping scenarios, not extra independent BA-days.
+
+**Interpretation:** Historical control competition drives appreciable post-deletion instability in CISO and AZPS, whereas BPAT has fewer opportunities to restore originally unmatched event days and retains episode-composition sign sensitivity in these descriptive checks. A reduction from 58 to 33 sign reversals is **not** bias correction or a statistical power gain; it is a direct demonstration of *dependence on how the assignment problem is recomputed*.
+
+**Outstanding barriers:** unapproved BA operating geography, unverified original issue-time D/DF vintage, no independently authenticated external source archive beyond original workflow provenance, no causal climate signal. This LOO refitting is still **not** a reoptimization-within-bootstrap inferential interval. These limitations must remain in the main Results and Discussion.
