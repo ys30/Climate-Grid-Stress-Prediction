@@ -1,0 +1,21 @@
+name: C2 E2 UTC reporting-day and DST synthetic contracts
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/c2_e2_eia930_utc_reporting_day_audit.py'
+      - 'tests/test_c2_e2_eia930_utc_reporting_day_audit.py'
+      - '.github/workflows/c2-e2-reporting-day-audit-tests.yml'
+permissions:
+  contents: read
+jobs:
+  check-hour-ending-reporting-day:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Test UTC-hour BA-local calendar date and DST invariants
+        run: python -m unittest discover -s tests -p 'test_c2_e2_eia930_utc_reporting_day_audit.py' -v
