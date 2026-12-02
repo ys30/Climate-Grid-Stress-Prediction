@@ -41,8 +41,8 @@ class TestLocalReportingDateAudit(unittest.TestCase):
 
     def test_dst_local_day_23_and_25_hours_no_automatic_completeness(self):
         # Synthetic UTC hourly streams across US 2024 DST transitions.
-        for start,n_expected in ((dt.datetime(2024,3,10,8,tzinfo=dt.timezone.utc),23),
-                                  (dt.datetime(2024,11,3,7,tzinfo=dt.timezone.utc),25)):
+        for start,n_expected in ((dt.datetime(2024,3,10,9,tzinfo=dt.timezone.utc),23),
+                                  (dt.datetime(2024,11,3,8,tzinfo=dt.timezone.utc),25)):
             rows=[{"ba":"CISO",
                    "timestamp_utc":(start+dt.timedelta(hours=i)).isoformat()}
                   for i in range(n_expected)]
@@ -50,6 +50,18 @@ class TestLocalReportingDateAudit(unittest.TestCase):
             self.assertEqual(len(days),1)
             self.assertEqual(days[0]["observed_hour_ending_timestamps"],n_expected)
             self.assertEqual(days[0]["complete_local_day_verified"],"False")
+
+    def test_local_midnight_hour_ending_belongs_to_prior_operating_day(self):
+        # 07:00Z July 1 = 00:00 PDT July 1, ending June 30 hour 24.
+        rows=[{"ba":"CISO","timestamp_utc":"2024-07-01T07:00:00Z"}]
+        hourly,days,_=audit(rows,ZONES)
+        self.assertEqual(hourly[0]["local_instant_calendar_date"],"2024-07-01")
+        self.assertEqual(hourly[0]["local_date"],"2024-06-30")
+        self.assertEqual(days[0]["local_date"],"2024-06-30")
+        # An hour ending 01:00 PDT July 1 is counted on July 1.
+        rows=[{"ba":"CISO","timestamp_utc":"2024-07-01T08:00:00Z"}]
+        hourly,_,_=audit(rows,ZONES)
+        self.assertEqual(hourly[0]["local_date"],"2024-07-01")
 
     def test_duplicate_and_wrong_cohort_date_rejected(self):
         row={"ba":"BPAT","timestamp_utc":"2024-07-01T02:00:00Z"}
