@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - 'scripts/c2_e2_manuscript_figures.py'
+      - 'tests/test_c2_e2_manuscript_figures.py'
       - 'reports/C2_E2_VERIFIED_MANUSCRIPT_MAIN_TABLE.md'
       - 'reports/C2_E2_VERIFIED_TWO_ORDER_COMMON_SUPPORT_RESULTS.md'
       - '.github/workflows/c2-e2-manuscript-figures.yml'
@@ -19,6 +20,8 @@ jobs:
         with:
           python-version: '3.11'
       - run: python -m pip install 'matplotlib>=3.8,<4' 'numpy>=1.26,<3'
+      - name: Guard verified source tables and nine-column decomposition schema
+        run: python -m unittest discover -s tests -p 'test_c2_e2_manuscript_figures.py' -v
       - name: Read source-verified report tables and generate plots
         run: |
           python -m scripts.c2_e2_manuscript_figures --out results/manuscript_figures
