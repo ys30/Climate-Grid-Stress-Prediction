@@ -193,8 +193,17 @@ Executable source scripts, workflow configurations, original matching checks and
 - **Table S3:** original 252 episode leave-one-out checks: fixed versus reoptimized historical controls.
 - **Table S4:** original 600-draw per-replicate matchability, repeated pseudo-event occurrences and no-match checks.
 - **Figure 1 (planned, not yet generated):** workflow for source verification, event cohort, candidate proxy exposure and matched control selection.
-- **Figure 2 (planned, not yet generated):** primary matchability across BA/proxy (5/17 etc.), including original event denominators.
-- **Figure 3 (planned, not yet generated):** symmetric decomposition of bootstrap mean differences, shown with a zero baseline and explicit non-causal labels.
+- **Figure 2 (generated, CI-verified):** reference matchability across BA/proxy (5/17 etc.), with original event denominators.
+- **Figure 3 (generated, CI-verified):** symmetric assignment-versus-coverage decomposition of mean bootstrap differences, displayed as separated component bars with a zero baseline. Retrospective and non-causal.
+- **Figure 2 and Figure 3 source archive:** [verified CI #46958136664](https://github.com/ys30/Climate-Grid-Stress-Prediction/actions/runs/46958136664), artifact `15646789275`, includes PNG/PDF/SVG figures and the two source-data CSV files. Generated files reside in the downloadable GitHub Actions archive and are not committed as image binaries to this repository.
+
+### Figure captions (source-verified, manuscript-ready)
+
+**Figure 2. Reference-scenario historical matching coverage across balancing authorities and candidate spatial temperature proxies.** Bars display the percentage of the original 2024 extreme-event BA-days that could be paired one-to-one with a qualified historical 2023 comparator under same-BA, same-weekday, same-or-adjacent-month, observed peak-load within 10%, and candidate ERA5 daily-mean temperature difference within 2 °C constraints. Original matched/total BA-day counts are printed beside each bar. Candidate spatial masks A/B/C have **not** been validated as true operational BA geographies; bars describe conditional historical matchability, not model skill or meteorological representativeness.
+
+**Figure 3. Bootstrap sensitivity of archived event-minus-control forecast-record APE contrasts to historical-control reassignment and matched event occurrence coverage.** Bars display the two order-averaged descriptive components (common-occurrence control substitution and coverage/denominator residual) of the mean refitted-minus-fixed contrast for each BA/proxy combination, in percentage points. The paired source run used 600 draws of original extreme-event episodes with replacement; the counts of independent original episodes remain 5/5/4 for CISO/AZPS/BPAT. The two components sum to the total numerical contrast but are **not** unique causal contributions or formally calibrated uncertainty estimates. Frozen and refitted matching impose different control reuse constraints on duplicated bootstrap pseudo-event occurrences.
+
+**Figure generation and availability.** Both figures are reproducibly generated from the versioned verified Markdown tables by `python -m scripts.c2_e2_manuscript_figures --out <output_dir>`. The [successful plotting and schema-validated run #46958136664](https://github.com/ys30/Climate-Grid-Stress-Prediction/actions/runs/46958136664) produced the two plots in PNG, PDF and SVG, with matching source CSV files, archived as artifact `15646789275`. As GitHub Actions artifact retention is limited, these binaries should also be deposited in a permanent, rights-cleared publication archive before submission.
 
 ### Provenance notes
 
