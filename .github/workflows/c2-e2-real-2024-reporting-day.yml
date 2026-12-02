@@ -1,0 +1,45 @@
+name: C2 E2 real 2024 EIA UTC vs reporting-local day comparison
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/c2_e2_real_2024_reporting_day_sensitivity.py'
+      - '.github/workflows/c2-e2-real-2024-reporting-day.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  actual-eia-2024-day-boundaries:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Get original pinned EIA D/DF 2024 archival artifacts
+        run: |
+          mkdir -p source
+          for item in "15291715914 ciso" "15292129405 other"; do
+            set -- $item
+            curl --fail --location --retry 3 \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/ys30/Climate-Grid-Stress-Prediction/actions/artifacts/$1/zip" \
+              -o "source/$2.zip"
+          done
+      - name: Verify pinned source hashes and audit actual 2024 hourly D/DF
+        run: |
+          python -m scripts.c2_e2_real_2024_reporting_day_sensitivity \
+            --ciso source/ciso.zip --other source/other.zip \
+            --out results/real_2024_eia_reporting_day
+          cat results/real_2024_eia_reporting_day/2024_real_source_reporting_day_summary.csv
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: c2-e2-REAL-2024-EIA-UTC-VS-LOCAL-DAY-UNVERIFIED-2024-ZONES
+          path: results/
+          if-no-files-found: warn
+          retention-days: 30
