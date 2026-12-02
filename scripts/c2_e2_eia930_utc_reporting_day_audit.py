@@ -49,20 +49,27 @@ def audit(rows,zones):
         if key in seen:raise ValueError("duplicate BA UTC hour ending")
         seen.add(key)
         local=utc_end.astimezone(zones[ba])
+        # Assign each hour-ending observation to the local operating day of
+        # the preceding one-hour interval, never the instantaneous end day.
+        # Subtract in UTC before zone conversion to avoid DST-fold arithmetic.
+        interval_midpoint=(utc_end-dt.timedelta(minutes=30)).astimezone(zones[ba])
+        operating_day=interval_midpoint.date()
         reported=row.get("source_date_utc","").strip()
         if reported and reported!=utc_end.date().isoformat():
             raise ValueError("source_date_utc contradicts timestamp_utc")
-        difference=local.date()!=utc_end.date()
+        difference=operating_day!=utc_end.date()
         original[ba]+=1
-        by_day[(ba,local.date())].append(utc_end)
+        by_day[(ba,operating_day)].append(utc_end)
         result.append({"ba":ba,"timestamp_utc":utc_end.isoformat(),
             "utc_date":utc_end.date().isoformat(),
             "reporting_zone":zones[ba].key,
-            "local_date":local.date().isoformat(),
+            "local_date":operating_day.isoformat(),
             "local_hour_ending":local.isoformat(),
+            "local_instant_calendar_date":local.date().isoformat(),
+            "hour_ending_operating_day_rule":"INTERVAL_MIDPOINT",
             "local_utc_calendar_date_differs":str(difference),
-            "local_weekday_differs":str(local.weekday()!=utc_end.weekday()),
-            "local_month_differs":str(local.month!=utc_end.month)})
+            "local_weekday_differs":str(operating_day.weekday()!=utc_end.weekday()),
+            "local_month_differs":str(operating_day.month!=utc_end.month)})
     result.sort(key=lambda r:(r["ba"],r["timestamp_utc"]))
     dayrows=[]
     for (ba,day),timestamps in sorted(by_day.items()):
