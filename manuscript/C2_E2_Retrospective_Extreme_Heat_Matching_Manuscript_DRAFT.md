@@ -24,7 +24,13 @@ This study examines a deliberately frozen 2024 cohort across CISO, AZPS, and BPA
 
 The analysis is explicitly exploratory and descriptive. Neither the candidate exposure masks nor the first issuance chronology of historic EIA-930 day-ahead values has been independently validated. Consequently, this work does not claim prospective prediction skill, anthropogenic climate-change attribution, or physically complete BA-wide meteorological exposure estimation.
 
-**Literature note:** A fully sourced review of extreme-weather grid load studies, power-market forecast-data revisions, balancing-authority geography, and optimal matching under clustered events is needed before journal submission. Citations are not fabricated in this draft.
+### 1.1. Related research and gap
+
+Forecasting electricity load during extreme heat and cold waves is an active research area. A 2026 *Nature Communications* study develops and evaluates a data-centered extreme-event load forecasting framework [5]. This reinforces the importance of the forecasting problem, but it also helps clarify that the present study does **not** propose or benchmark a new load forecasting algorithm. Instead, our outcome is the *retrospective discrepancy in archived BA day-ahead forecast records*, and our central methodological question concerns how source, exposure, event grouping, and historical matching choices shape that description.
+
+EIA's official Form EIA-930 documentation defines the BA-level hourly demand and demand-forecast series [1], while explicitly noting BA-local time conventions, revision potential and data-processing qualifications. ERA5 is a well-established global atmospheric reanalysis [2], but its original publication does not certify any user-defined weather sampling mask as the operational territory of a particular BA. The broader observational matching literature distinguishes selection into a matched sample from properties of the original cohort [3], and Abadie and Imbens demonstrate that standard bootstrap inference may fail for matching estimators [4]. We cite the latter as an inference caution rather than claiming it formally establishes the validity or invalidity of this custom bootstrap scheme.
+
+Our **proposed methodological contribution** is therefore narrower than extreme-weather forecast improvement: a source-traceable comparison of reference-event match coverage, original-episode sensitivity, historical control reoptimization, and matched-occurrence accounting across candidate weather exposures. We do not assert priority over all previously published studies; a more comprehensive topic-specific search remains necessary before novelty claims.
 
 ## 2. Materials and methods
 
@@ -35,6 +41,8 @@ The frozen 2024 source cohort comprises 51 BA-event-days: 17 for CISO, 16 for AZ
 We compute retrospective event-minus-historical-control contrasts in the source-recorded absolute percentage discrepancy between actual load and archived day-ahead forecast load (APE). We retain the source pipeline's APE definitions, rather than asserting that these values represent first-issued operational forecast errors. Differences are reported in percentage points (pp). In a matched event-day/control-day pair, let `d_i = APE_event,i − APE_control,i`. Positive values mean the event day's recorded APE is higher than the selected control's, conditional on the matching design.
 
 **Data provenance qualification:** source-layer checks support the frozen event cohort and qualified 2023 control archive. They do not establish whether the archived `DF` values exactly reproduce forecasts available to operators before the relevant delivery day. Therefore terms such as *operational forecasting accuracy* and *prospective skill* are deliberately not used as outcome claims.
+
+**EIA timestamp and revision caution.** The agency documents BA-local reporting time zones, hour-ending timestamps and potential revisions to submitted operating data [1]. The 2024 cohort and 2023 control pool use the source pipeline's specified UTC date convention, which has not yet been shown equivalent to BA-local operating-day assignment. In particular, a completed hourly series derived from later-published archive records must not automatically be described as a record of **first-issued** day-ahead forecast values. This is an unresolved verification requirement, not a minor wording preference.
 
 ### 2.2. Candidate ERA5 spatial proxy exposures
 
@@ -161,6 +169,12 @@ The forward and reverse decompositions show that labeling a portion of the total
 
 The appropriate methodological lesson is to report both the unmatched event fraction and the actual control assignment process alongside any selected matched-day summary. Reporting only one aggregate APE value conceals meaningful design variation.
 
+### 4.5. Relationship to prior matching inference and extreme-load forecasting
+
+The contrast between an optimized one-to-one historical matching rule and an episode-level resampling procedure requires explicit care. Abadie and Imbens [4] establish that a naive nonparametric bootstrap is not generically justified for matching estimators. Our 600-draw results are intentionally **empirical perturbation diagnostics** and do not claim their reported percentiles have frequentist confidence-interval coverage. Moreover, the present setup applies different historical control reuse rules under fixed versus refitted bootstrap assignments, so their numerical difference cannot be labeled a pure algorithmic treatment effect.
+
+Contemporary load forecasting studies explicitly train or improve prediction models during extreme temperatures [5]. We provide a complementary diagnostic of how retrospective BA-archive comparisons respond to source and matching design, rather than an additional model benchmark. The EIA source itself warns of revisions and reporting issues [1], further constraining claims about original operational forecast issuance.
+
 ### 4.5. Scope of external validity and inferential limitations
 
 The cohort contains only 14 original extreme-event episodes in three BAs and one principal event year compared with a qualified reference year. Episode-resampling produces simulated repetitions of these same events and cannot increase the number of independent meteorological events. Outcomes are conditioned on historical match selection; interval endpoints are not calibrated for the full assignment-selection procedure, source revisions, or exposure uncertainty. Proxy A/B/C are not validated BA-wide geographies. The first-issued archive provenance of EIA day-ahead forecast records remains unverified, limiting performance interpretation.
@@ -170,6 +184,20 @@ This project therefore should not be described as an estimate of future climate-
 ## 5. Conclusions
 
 A transparent source-locked retrospective comparison of 2024 extreme-event BA-days against 2023 historical control days shows strong variation in matchability across CISO, AZPS and BPAT. Candidate ERA5 spatial proxies, episode weighting, original event exclusions, and reoptimization of competing historical control assignments materially affect selected APE descriptions. Two-order bootstrap accounting further distinguishes numerical effects of control substitution from changes in matched-event occurrence coverage, without identifying unique causal contributions. These results support a methodological reporting framework emphasizing full-cohort coverage, original episode units, explicit control reuse constraints, and reproducible source archives.
+
+## References (targeted, verified initial bibliography)
+
+[1] U.S. Energy Information Administration. About the Hourly Electric Grid Monitor and Form EIA-930 data notes. https://www.eia.gov/electricity/930-content/about.html (accessed 2026-12-02).
+
+[2] Hersbach H, et al. (2020). The ERA5 global reanalysis. *Quarterly Journal of the Royal Meteorological Society* 146(730):1999–2049. https://doi.org/10.1002/qj.3803.
+
+[3] Austin PC (2011). An introduction to propensity score methods for reducing the effects of confounding in observational studies. *Multivariate Behavioral Research* 46(3):399–424. https://doi.org/10.1080/00273171.2011.568786. Cited for general observational-matching issues; **no propensity-score algorithm was run in E2**.
+
+[4] Abadie A, Imbens GW (2008). On the failure of the bootstrap for matching estimators. *Econometrica* 76(6):1537–1557. https://doi.org/10.3982/ECTA6474.
+
+[5] Electricity load forecasting under extreme heat and cold waves (2026). *Nature Communications* 17, article 10041; published 2026-08-21. https://doi.org/10.1038/s41467-026-77014-0. **Author list is pending full bibliographic cross-check**; do not submit this provisional title-first reference unchanged.
+
+The literature review remains **targeted and incomplete**; full journal-style bibliography and broader novelty assessment are pending. See `manuscript/C2_E2_VERIFIED_LITERATURE_AND_GAP_2026_12_02.md` for audited source roles and limitations.
 
 ## Data and code availability
 
