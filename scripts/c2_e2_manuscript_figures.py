@@ -43,7 +43,7 @@ def load_main(path):
     return data
 
 def load_decomposition(path):
-    raw=markdown_rows(path,8)
+    raw=markdown_rows(path,9)
     if len(raw)!=9:raise ValueError("two-order verified report must have nine rows")
     result=[]
     for c in raw:
@@ -54,7 +54,8 @@ def load_decomposition(path):
             "forward_coverage_pp":number(c[4]),
             "reverse_substitution_pp":number(c[5]),
             "reverse_coverage_pp":number(c[6]),
-            "symmetric_substitution_pp":number(c[7])})
+            "symmetric_substitution_pp":number(c[7]),
+            "symmetric_coverage_pp":number(c[8])})
     # Avoid accidentally parsing unrelated eight-column table: verify original totals.
     expected={("CISO","A"):0.491167,("CISO","B"):0.174674,("CISO","C"):0.162549,
         ("AZPS","A"):0.112632,("AZPS","B"):0.084149,("AZPS","C"):0.055669,
@@ -67,8 +68,9 @@ def load_decomposition(path):
         # The last column is the replacement component; coverage is the mean of
         # forward and reverse coverage in the verified source output.
         coverage=(r["forward_coverage_pp"]+r["reverse_coverage_pp"])/2
-        r["symmetric_coverage_pp"]=coverage
-        if abs(r["symmetric_substitution_pp"]+coverage-r["total_pp"])>3e-6:
+        if abs(r["symmetric_coverage_pp"]-coverage)>3e-6:
+            raise ValueError("symmetric coverage disagrees with two verified directions")
+        if abs(r["symmetric_substitution_pp"]+r["symmetric_coverage_pp"]-r["total_pp"])>3e-6:
             raise ValueError("source symmetric accounting does not reconcile")
     return result
 
