@@ -1,0 +1,61 @@
+name: C2 E2 REAL ARCO ERA5 local-day ABC hourly source batch 001
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/c2_e2_local_day_era5_real_hourly_batch.py'
+      - '.github/workflows/c2-e2-local-era5-hourly-batch001.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  real-original-hourly-batch001:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ys30/Climate-Grid-Stress-Prediction
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install original ARCO ERA5 source dependencies
+        run: python -m pip install 'numpy>=1.26' 'xarray>=2024.5' 'shapely>=2.0' 'pyproj>=3.5' 'zarr>=3,<4' 'gcsfs>=2025.3'
+      - name: Recover verified local-day source plan and immutable original spatial weights
+        run: |
+          mkdir -p original/plan original/A original/B original/C
+          gh run download 47160136101 -n c2-e2-LOCAL-ERA5-ABC-EXACT-HOURLY-PLAN-NO-WEATHER-YET -D original/plan
+          for item in "14095761221 A" "14136921978 B" "14142580281 C"; do
+            set -- $item
+            curl --fail --location --retry 3 \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/ys30/Climate-Grid-Stress-Prediction/actions/artifacts/$1/zip" \
+              -o "original/$2.zip"
+            unzip -q "original/$2.zip" -d "original/$2"
+          done
+      - name: Fetch 7 genuine source dates and retain 2,016 original A/B/C hourly values
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import subprocess
+          found=list(Path("original/plan").rglob("local_day_ABC_hourly_ERA5_acquisition_manifest.json"))
+          if len(found)!=1:raise ValueError("exactly one immutable source plan required")
+          subprocess.run([
+            "python","-u","-m","scripts.c2_e2_local_day_era5_real_hourly_batch",
+            "--plan",str(found[0]),"--batch-index","1",
+            "--a","original/A/e1_exploratory/exploratory_BA_grid_weights_UNAPPROVED.csv",
+            "--b","original/B/C2_TIGER2024_EIA861_COUNTY_ERA5_AREA_WEIGHTS_UNAPPROVED.csv",
+            "--c","original/C/C2_ERA5_PROXY_C_CENSUS2020_COUNTY_POPULATION_UNAPPROVED.csv",
+            "--c-manifest","original/C/C2_PROXY_C_POPULATION_SOURCE_PROVENANCE.json",
+            "--out","results/real_original_ARCO_hourly_batch_001"],check=True)
+          PY
+          cat results/real_original_ARCO_hourly_batch_001/source_hourly_batch_manifest.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: c2-e2-REAL-ARCO-ABC-LOCAL-ERA5-HOURLY-BATCH001-NO-MATCH
+          path: results/
+          retention-days: 30
+          if-no-files-found: warn
