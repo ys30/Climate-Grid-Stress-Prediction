@@ -1,0 +1,54 @@
+name: C2 E2 BA-local ERA5 hourly source acquisition plan
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/c2_e2_local_day_era5_hourly_acquisition_plan.py'
+      - 'tests/test_c2_e2_local_day_era5_hourly_acquisition_plan.py'
+      - '.github/workflows/c2-e2-local-day-era5-hourly-plan.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  source-locked-local-hourly-plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ys30/Climate-Grid-Stress-Prediction
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Test exact interval-hour windows across DST and year boundaries
+        run: python -m unittest discover -s tests -p 'test_c2_e2_local_day_era5_hourly_acquisition_plan.py' -v
+      - name: Recover previously verified 48-event 1039-control original-source files
+        run: |
+          mkdir -p original/cohorts
+          gh run download 47156451163 \
+            -n c2-e2-REAL-LOCAL-DAY-2024-P95-AND-2023-CONTROLS-PREWEATHER-NOT-FINAL \
+            -D original/cohorts
+          find original/cohorts -type f -maxdepth 5 | sort
+      - name: Build immutable exact local-hour start plan, without retrieving weather
+        run: |
+          python - <<'PY'
+          import subprocess
+          from pathlib import Path
+          def find_one(name):
+              files=list(Path("original/cohorts").rglob(name))
+              if len(files)!=1:raise ValueError(f"expected one {name}, got {len(files)}")
+              return str(files[0])
+          subprocess.run(["python","-m","scripts.c2_e2_local_day_era5_hourly_acquisition_plan",
+               "--events",find_one("2024_exploratory_local_P95_persistent_events.csv"),
+               "--controls",find_one("2023_local_day_controls_below_2024_local_P95_before_ERA5.csv"),
+               "--out","results/LOCAL_DAY_ERA5_HOURLY_PLAN_ONLY"],check=True)
+          PY
+          cat results/LOCAL_DAY_ERA5_HOURLY_PLAN_ONLY/local_day_ABC_hourly_ERA5_acquisition_manifest.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: c2-e2-LOCAL-ERA5-ABC-EXACT-HOURLY-PLAN-NO-WEATHER-YET
+          path: results/
+          retention-days: 30
+          if-no-files-found: warn
