@@ -1,0 +1,51 @@
+name: C2 E2 source-verified 2024 local-day P95 and 2023 preweather controls
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/c2_e2_real_local_day_p95_preweather_cohorts.py'
+      - 'tests/test_c2_e2_real_local_day_p95_preweather_cohorts.py'
+      - '.github/workflows/c2-e2-local-day-p95-preweather.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  local-day-p95-source-locked:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Validate local-day P95, DST, D-only threshold and strict comparator contracts
+        run: python -m unittest discover -s tests -p 'test_c2_e2_real_local_day_p95_preweather_cohorts.py' -v
+      - name: Obtain three SHA-pinned original EIA D/DF archival artifacts
+        run: |
+          mkdir -p original
+          for item in "15294505301 year2023" "15291715914 ciso2024" "15292129405 other2024"; do
+            set -- $item
+            curl --fail --location --retry 3 \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/ys30/Climate-Grid-Stress-Prediction/actions/artifacts/$1/zip" \
+              -o "original/$2.zip"
+          done
+      - name: Verify source hashes and derive separate real local-day P95/preweather controls
+        run: |
+          python -m scripts.c2_e2_real_local_day_p95_preweather_cohorts \
+            --source-2023 original/year2023.zip \
+            --ciso-2024 original/ciso2024.zip \
+            --other-2024 original/other2024.zip \
+            --out results/LOCAL_DAY_EXPLORATORY_P95_PREWEATHER
+          cat results/LOCAL_DAY_EXPLORATORY_P95_PREWEATHER/local_day_P95_and_pre_weather_qualification_summary.csv
+          cat results/LOCAL_DAY_EXPLORATORY_P95_PREWEATHER/scientific_admission.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: c2-e2-REAL-LOCAL-DAY-2024-P95-AND-2023-CONTROLS-PREWEATHER-NOT-FINAL
+          path: results/
+          if-no-files-found: warn
+          retention-days: 30
