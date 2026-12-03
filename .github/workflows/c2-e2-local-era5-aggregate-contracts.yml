@@ -5,6 +5,7 @@ on:
     paths:
       - 'scripts/c2_e2_local_day_era5_hourly_aggregate_gate.py'
       - 'tests/test_c2_e2_local_day_era5_hourly_aggregate_gate.py'
+      - 'tests/test_c2_e2_local_day_era5_hourly_manifest_bridge.py'
       - '.github/workflows/c2-e2-local-era5-aggregate-contracts.yml'
 permissions:
   contents: read
@@ -18,4 +19,6 @@ jobs:
         with:
           python-version: '3.11'
       - name: Synthetic validation only (NO claim of acquired ERA5 source hours)
-        run: python -m unittest discover -s tests -p 'test_c2_e2_local_day_era5_hourly_aggregate_gate.py' -v
+        run: |
+          python -m unittest discover -s tests -p 'test_c2_e2_local_day_era5_hourly_aggregate_gate.py' -v
+          python -m unittest discover -s tests -p 'test_c2_e2_local_day_era5_hourly_manifest_bridge.py' -v
