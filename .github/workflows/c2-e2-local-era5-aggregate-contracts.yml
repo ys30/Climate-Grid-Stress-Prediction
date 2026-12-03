@@ -1,0 +1,21 @@
+name: C2 E2 local-day ERA5 real-hour completeness contracts
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/c2_e2_local_day_era5_hourly_aggregate_gate.py'
+      - 'tests/test_c2_e2_local_day_era5_hourly_aggregate_gate.py'
+      - '.github/workflows/c2-e2-local-era5-aggregate-contracts.yml'
+permissions:
+  contents: read
+jobs:
+  validate-hour-complete-local-weather:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Synthetic validation only (NO claim of acquired ERA5 source hours)
+        run: python -m unittest discover -s tests -p 'test_c2_e2_local_day_era5_hourly_aggregate_gate.py' -v
