@@ -34,7 +34,7 @@ class TestControlLocalDays(unittest.TestCase):
         self.assertTrue(local["candidate_2023_quality_pass_before_2024_P95"])
 
     def test_bad_ratio_excludes_control_candidate(self):
-        r=hours("AZPS",dt.datetime(2023,7,1,7,tzinfo=UTC),24,forecast=220.0)
+        r=hours("AZPS",dt.datetime(2023,7,1,8,tzinfo=UTC),24,forecast=220.0)
         days,_,_=make_days(r)
         local=next(x for x in days if x["ba"]=="AZPS" and x["mode"]=="reporting_local" and x["date"]=="2023-07-01")
         self.assertTrue(local["complete_positive_D_DF"])
