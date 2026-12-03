@@ -1,0 +1,57 @@
+name: C2 E2 independent original hourly ERA5 batch 001-007 SHA reconciliation
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/c2_e2_audit_real_local_hourly_era5_batches.py'
+      - '.github/workflows/c2-e2-audit-local-real-hourly-batches001-007.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  independently-verify-original-hourly:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ys30/Climate-Grid-Stress-Prediction
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Retrieve original immutable source plan and four completed genuine hourly artifacts
+        run: |
+          mkdir -p inputs/plan inputs/batch1 inputs/batch2 inputs/batch3 inputs/batch4 inputs/batch5 inputs/batch6 inputs/batch7
+          gh run download 47160136101 -n c2-e2-LOCAL-ERA5-ABC-EXACT-HOURLY-PLAN-NO-WEATHER-YET -D inputs/plan
+          gh run download 47169668777 -n c2-e2-REAL-ARCO-ABC-LOCAL-ERA5-HOURLY-BATCH001-NO-MATCH -D inputs/batch1
+          for batch in 2 3 4; do
+            gh run download 47176734947 -n "c2-e2-REAL-ARCO-ABC-LOCAL-ERA5-HOURLY-BATCH${batch}-NO-MATCH" -D "inputs/batch${batch}"
+          done
+          for batch in 5 6 7; do
+            gh run download 47209733970 -n "c2-e2-REAL-ARCO-ABC-LOCAL-ERA5-HOURLY-BATCH${batch}-NO-MATCH" -D "inputs/batch${batch}"
+          done
+      - name: Independent original hourly ERA5 CSV hashes, exact UTC hour keys, and source-date checks
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import subprocess
+          plans=list(Path("inputs/plan").rglob("local_day_ABC_hourly_ERA5_acquisition_manifest.json"))
+          if len(plans)!=1:raise ValueError("immutable original hourly plan missing/ambiguous")
+          subprocess.run([
+            "python","-m","scripts.c2_e2_audit_real_local_hourly_era5_batches",
+            "--plan",str(plans[0]),"--batch","1:inputs/batch1",
+            "--batch","2:inputs/batch2","--batch","3:inputs/batch3",
+            "--batch","4:inputs/batch4",
+            "--batch","5:inputs/batch5","--batch","6:inputs/batch6",
+            "--batch","7:inputs/batch7",
+            "--out","results/verified_real_hourly_batches001_007.json"],check=True)
+          PY
+          cat results/verified_real_hourly_batches001_007.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: c2-e2-INDEPENDENT-REAL-ERA5-HOURLY-BATCHES001-007-SHA-AUDIT
+          path: results/
+          retention-days: 30
+          if-no-files-found: warn
