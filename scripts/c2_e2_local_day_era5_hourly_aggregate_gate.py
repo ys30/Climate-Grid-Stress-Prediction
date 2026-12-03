@@ -64,17 +64,18 @@ def aggregate(plan_windows,observations):
     for (role,ba,day),stamps in plan_windows.items():
         for stamp in stamps:
             for proxy in PROXIES:required[(ba,proxy,stamp)].add((role,ba,day))
-    got={}
+    got={};seen=set();unused=0
     for row in observations:
         ba=row["ba"];proxy=row["spatial_proxy"]
         if ba not in BAS or proxy not in PROXIES:raise ValueError("unexpected BA/proxy")
         t=parse_hour(row["timestamp_utc_start"])
         key=(ba,proxy,t)
-        if key not in required:raise ValueError("unrequested original source hour")
-        if key in got:raise ValueError("duplicate source hour")
+        if key in seen:raise ValueError("duplicate source hour")
+        seen.add(key)
         v=float(row["weighted_temperature_c"])
         if not math.isfinite(v) or not -100<v<70:raise ValueError("nonphysical source temperature")
-        got[key]=v
+        if key in required:got[key]=v
+        else:unused+=1
     missing=set(required)-set(got)
     if missing:raise ValueError(f"missing real ERA5 hourly observations: {len(missing)}")
     if len(got)!=len(required):raise AssertionError("hour coverage reconciliation")
@@ -91,6 +92,7 @@ def aggregate(plan_windows,observations):
     if len(results)!=len(plan_windows)*3:raise AssertionError("daily source reconciliation")
     return results,{"required_BA_proxy_hour_keys":len(required),
       "observed_BA_proxy_hour_keys":len(got),
+      "extra_source_BA_proxy_hours_outside_needed_windows":unused,
       "local_BA_days":len(plan_windows),"daily_BA_proxy_rows":len(results),
       "spatial_proxy_approved":False,"forecast_training_eligible":False}
 
