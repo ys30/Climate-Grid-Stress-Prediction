@@ -103,10 +103,24 @@ def read_hourly_sources(paths,manifest_paths):
         raw=Path(path).read_bytes()
         meta=json.loads(Path(manifest_path).read_text())
         digest=hashlib.sha256(raw).hexdigest()
-        if meta.get("source_hourly_CSV_sha256")!=digest:
-            raise ValueError("source hourly CSV SHA mismatch")
-        if meta.get("BA_historical_geography_approved") is not False:
-            raise ValueError("source geography admission must remain false")
+        if meta.get("status")=="REAL_ORIGINAL_ARCO_ERA5_HOURLY_BATCH_UNAPPROVED":
+            # Full-UTC-date batch manifest uses a SHA for its combined
+            # hourly CSV. Only that exact member is accepted.
+            if Path(path).name!=meta.get("hourly_joint_csv_filename"):
+                raise ValueError("hourly source member differs from batch manifest")
+            if meta.get("hourly_joint_csv_sha256")!=digest:
+                raise ValueError("source batch joint hourly CSV SHA mismatch")
+            if meta.get("candidate_BA_geography_approved") is not False or meta.get("original_hourly_temperature_retrieved") is not True:
+                raise ValueError("unapproved source batch status missing")
+            if meta.get("source_BA_proxy_hour_rows")!=sum(int(x["observed_UTC_hour_rows"]) for x in meta.get("date_sources",[])):
+                raise ValueError("batch daily source count inconsistent")
+        elif meta.get("status")=="REAL_HOURLY_ERA5_FIRST_UTC_DAY_PILOT_ONLY":
+            if meta.get("source_hourly_CSV_sha256")!=digest:
+                raise ValueError("pilot source hourly CSV SHA mismatch")
+            if meta.get("BA_historical_geography_approved") is not False:
+                raise ValueError("pilot source geography unexpectedly approved")
+        else:
+            raise ValueError("unrecognized source hourly manifest schema")
         with Path(path).open(newline="",encoding="utf-8-sig") as f:
             reader=csv.DictReader(f)
             expected={"spatial_proxy","ba","timestamp_utc_start","weighted_temperature_c"}
