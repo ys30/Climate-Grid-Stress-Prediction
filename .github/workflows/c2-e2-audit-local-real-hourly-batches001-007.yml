@@ -20,7 +20,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Retrieve original immutable source plan and four completed genuine hourly artifacts
+      - name: Retrieve original source plan and seven completed genuine hourly artifacts
         run: |
           mkdir -p inputs/plan inputs/batch1 inputs/batch2 inputs/batch3 inputs/batch4 inputs/batch5 inputs/batch6 inputs/batch7
           gh run download 47160136101 -n c2-e2-LOCAL-ERA5-ABC-EXACT-HOURLY-PLAN-NO-WEATHER-YET -D inputs/plan
