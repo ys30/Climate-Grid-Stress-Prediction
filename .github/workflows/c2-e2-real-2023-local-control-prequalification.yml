@@ -1,0 +1,47 @@
+name: C2 E2 real 2023 historical control local-day prequalification
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/c2_e2_real_2023_local_day_controls_prequalification.py'
+      - 'tests/test_c2_e2_real_2023_local_day_controls_prequalification.py'
+      - '.github/workflows/c2-e2-real-2023-local-control-prequalification.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  source-verified-2023-local-day-controls:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Test true calendar-day and 23/25-hour boundary invariants
+        run: |
+          python -m unittest discover -s tests -p 'test_c2_e2_real_2023_local_day_controls_prequalification.py' -v
+      - name: Download original SHA-pinned genuine 2023 EIA-930 source artifact
+        run: |
+          mkdir -p original
+          curl --fail --location --retry 3 \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/ys30/Climate-Grid-Stress-Prediction/actions/artifacts/15294505301/zip" \
+            -o original/source_2023.zip
+      - name: Verify original source SHA and reconstruct 2023 UTC/local historical control candidates
+        run: |
+          python -m scripts.c2_e2_real_2023_local_day_controls_prequalification \
+            --source-2023 original/source_2023.zip \
+            --out results/real_2023_local_day_controls_pre_P95
+          cat results/real_2023_local_day_controls_pre_P95/2023_pre_P95_control_quality_summary.csv
+          cat results/real_2023_local_day_controls_pre_P95/scientific_admission.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: c2-e2-REAL-2023-UTC-LOCAL-HISTORICAL-CONTROL-CANDIDATES-NOT-ADMITTED
+          path: results/
+          retention-days: 30
+          if-no-files-found: warn
