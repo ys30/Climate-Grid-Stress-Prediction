@@ -37,6 +37,15 @@ class TestHourAggregation(unittest.TestCase):
         self.assertEqual(meta["extra_source_BA_proxy_hours_outside_needed_windows"],1)
         self.assertEqual(len(daily),3)
 
+    def test_original_fourth_ba_SRP_is_ignored_but_counted(self):
+        windows,rows=self.example(dt.date(2024,7,1))
+        extra={"spatial_proxy":"A","ba":"SRP",
+               "timestamp_utc_start":"2024-07-01T00:00:00+00:00",
+               "weighted_temperature_c":"26.0"}
+        daily,meta=aggregate(windows,rows+[extra])
+        self.assertEqual(len(daily),3)
+        self.assertEqual(meta["ignored_source_SRP_proxy_hour_rows"],1)
+
     def test_duplicate_and_nonphysical_source_rejected(self):
         windows,rows=self.example(dt.date(2024,7,1))
         with self.assertRaisesRegex(ValueError,"duplicate source"):
