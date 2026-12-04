@@ -64,9 +64,14 @@ def aggregate(plan_windows,observations):
     for (role,ba,day),stamps in plan_windows.items():
         for stamp in stamps:
             for proxy in PROXIES:required[(ba,proxy,stamp)].add((role,ba,day))
-    got={};seen=set();unused=0
+    got={};seen=set();unused=0;ignored_extra_ba=0
     for row in observations:
         ba=row["ba"];proxy=row["spatial_proxy"]
+        if ba=="SRP" and proxy in PROXIES:
+            # The original public ARCO source pipeline computes four BA rows.
+            # SRP is source-audited but is not one of the three E2 local cohorts.
+            ignored_extra_ba+=1
+            continue
         if ba not in BAS or proxy not in PROXIES:raise ValueError("unexpected BA/proxy")
         t=parse_hour(row["timestamp_utc_start"])
         key=(ba,proxy,t)
@@ -93,6 +98,7 @@ def aggregate(plan_windows,observations):
     return results,{"required_BA_proxy_hour_keys":len(required),
       "observed_BA_proxy_hour_keys":len(got),
       "extra_source_BA_proxy_hours_outside_needed_windows":unused,
+      "ignored_source_SRP_proxy_hour_rows":ignored_extra_ba,
       "local_BA_days":len(plan_windows),"daily_BA_proxy_rows":len(results),
       "spatial_proxy_approved":False,"forecast_training_eligible":False}
 
