@@ -23,7 +23,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Readiness gate: require all six original source workflows succeeded
+      - name: 'Readiness gate: require all original source workflows succeeded'
         id: ready
         run: |
           ready=true
