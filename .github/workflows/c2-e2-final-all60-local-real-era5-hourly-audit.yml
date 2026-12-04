@@ -1,0 +1,110 @@
+name: C2 E2 FINAL all 60 real ERA5 hourly archive source audit and local-day aggregation
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows:
+      - C2 E2 REAL ARCO ERA5 local-day ABC hourly batches 021-030
+      - C2 E2 REAL ARCO ERA5 local-day ABC hourly batches 031-040
+      - C2 E2 REAL ARCO ERA5 local-day ABC hourly batches 041-050
+      - C2 E2 REAL ARCO ERA5 local-day ABC hourly batches 051-060
+    types: [completed]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  reconcile-original-hourly:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ys30/Climate-Grid-Stress-Prediction
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Readiness gate: require all six original source workflows succeeded
+        id: ready
+        run: |
+          ready=true
+          for run in 47169668777 47176734947 47209733970 47222466079 47435001391 47435006368 47436032427 47436035376; do
+            conclusion=$(gh api "repos/$GH_REPO/actions/runs/$run" --jq '.conclusion')
+            echo "source run $run: $conclusion"
+            if [ "$conclusion" != "success" ]; then ready=false; fi
+          done
+          echo "ready=$ready" >> "$GITHUB_OUTPUT"
+      - name: Download immutable local-hour plan and all 60 real hourly source artifacts
+        if: steps.ready.outputs.ready == 'true'
+        run: |
+          mkdir -p inputs/plan
+          gh run download 47160136101 -n c2-e2-LOCAL-ERA5-ABC-EXACT-HOURLY-PLAN-NO-WEATHER-YET -D inputs/plan
+          for batch in $(seq 1 60); do
+            mkdir -p "inputs/batch${batch}"
+            if [ "$batch" -eq 1 ]; then
+              run=47169668777
+              artifact=c2-e2-REAL-ARCO-ABC-LOCAL-ERA5-HOURLY-BATCH001-NO-MATCH
+            elif [ "$batch" -le 4 ]; then run=47176734947
+            elif [ "$batch" -le 10 ]; then run=47209733970
+            elif [ "$batch" -le 20 ]; then run=47222466079
+            elif [ "$batch" -le 30 ]; then run=47435001391
+            elif [ "$batch" -le 40 ]; then run=47435006368
+            elif [ "$batch" -le 50 ]; then run=47436032427
+            else run=47436035376
+            fi
+            if [ "$batch" -ne 1 ]; then
+              artifact="c2-e2-REAL-ARCO-ABC-LOCAL-ERA5-HOURLY-BATCH${batch}-NO-MATCH"
+            fi
+            gh run download "$run" -n "$artifact" -D "inputs/batch${batch}"
+          done
+      - name: Fail-closed independent audit of every source date, batch hash and hourly key
+        if: steps.ready.outputs.ready == 'true'
+        run: |
+          python - <<'PY'
+          import subprocess
+          from pathlib import Path
+          p=list(Path("inputs/plan").rglob("local_day_ABC_hourly_ERA5_acquisition_manifest.json"))
+          if len(p)!=1:raise ValueError("immutable original plan missing or ambiguous")
+          cmd=["python","-m","scripts.c2_e2_audit_real_local_hourly_era5_batches","--plan",str(p[0])]
+          for n in range(1,61):cmd.extend(["--batch",f"{n}:inputs/batch{n}"])
+          cmd.extend(["--out","results/real_all60_hourly_source_audit.json"])
+          subprocess.run(cmd,check=True)
+          PY
+          cat results/real_all60_hourly_source_audit.json
+      - name: Fail-closed complete 48-event and 1039-control BA-local A/B/C temperatures
+        if: steps.ready.outputs.ready == 'true'
+        run: |
+          python - <<'PY'
+          import json,subprocess
+          from pathlib import Path
+          original=Path("inputs/plan")
+          def exactly_one(pattern):
+              m=list(original.rglob(pattern))
+              if len(m)!=1:raise ValueError(f"original plan member {pattern} missing")
+              return m[0]
+          p=exactly_one("local_day_ABC_hourly_ERA5_acquisition_manifest.json")
+          w=exactly_one("local_day_required_ERA5_hourly_windows.csv")
+          audit=json.loads(Path("results/real_all60_hourly_source_audit.json").read_text())
+          if audit["verified_batch_indices"]!=list(range(1,61)) or not audit["full_60_batches_covered"]:
+              raise ValueError("all-60 original source audit not passed")
+          cmd=["python","-m","scripts.c2_e2_local_day_era5_hourly_aggregate_gate",
+               "--plan",str(p),"--windows",str(w)]
+          for n in range(1,61):
+              meta=list(Path(f"inputs/batch{n}").rglob("source_hourly_batch_manifest.json"))
+              if len(meta)!=1:raise ValueError(f"missing original batch {n} source manifest")
+              md=json.loads(meta[0].read_text())
+              csv=meta[0].parent/md["hourly_joint_csv_filename"]
+              cmd.extend(["--hourly",str(csv),"--hourly-manifest",str(meta[0])])
+          cmd.extend(["--out","results/local_BA_ERA5_ABC_after_full_source_coverage"])
+          subprocess.run(cmd,check=True)
+          report=json.loads(Path("results/local_BA_ERA5_ABC_after_full_source_coverage/local_day_hourly_source_coverage_admission.json").read_text())
+          if report["required_BA_proxy_hour_keys"]!=78264 or report["observed_BA_proxy_hour_keys"]!=78264 or report["local_BA_days"]!=1087 or report["daily_BA_proxy_rows"]!=3261:
+              raise ValueError("full exact-hour/local-day sample-size admission failed")
+          print("SOURCE-VERIFIED BA-LOCAL ERA5 ABC DAYS:",report["daily_BA_proxy_rows"])
+          PY
+      - uses: actions/upload-artifact@v4
+        if: steps.ready.outputs.ready == 'true'
+        with:
+          name: c2-e2-GENUINE-ERA5-ABC-ALL60-HOURLY-LOCAL-DAY-SOURCE-AUDITED-NOT-MATCHED
+          path: results/
+          retention-days: 30
+          if-no-files-found: error
