@@ -119,6 +119,22 @@ A separately versioned, SHA-pinned source analysis of original 2023/2024 EIA-930
 
 These results were verified by [source-locked CI #47156451163](https://github.com/ys30/Climate-Grid-Stress-Prediction/actions/runs/47156451163) and original source artifact hashes. They are **exploratory candidate cohorts**; no ERA5 local-day A/B/C temperature matching, historical-control one-to-one optimization, or local-day matched APE contrast has been performed. Critically, the old ERA5 A/B/C 408-date archive contains **UTC daily means**, which cannot be relabeled as BA-local means. A new BA-local exact-hour source acquisition plan is tracked by `scripts/c2_e2_local_day_era5_hourly_acquisition_plan.py` and `reports/C2_E2_VERIFIED_LOCAL_DAY_P95_PREWEATHER_RESULTS.md`. The original 51-event / 14-episode UTC baseline and Table 1 are not changed.
 
+### 3.1d. Independently source-verified local-day ERA5 A/B/C historical matching (exploratory sensitivity)
+
+After successful completion of **60/60 genuine ARCO ERA5 hourly data batches**, independent original-source ZIP/CSV hash verification, and strict 23/24/25-hour BA-local aggregation, **78,264 of 78,264** requested CISO/AZPS/BPAT × proxy A/B/C × UTC hourly observations were present. These reconstructed **3,261 real local BA×proxy×day temperatures** for the separately defined **48 high-load event BA-days in 2024 and 1,039 eligible historical control BA-days in 2023**. The original 51-day UTC event sample remained unchanged. Full-source evidence: [GitHub Actions #47459378981](https://github.com/ys30/Climate-Grid-Stress-Prediction/actions/runs/47459378981).
+
+A separate source-locked one-to-one Hungarian historical match across **54 BA × proxy A/B/C × month-window × temperature-caliper** combinations passed [GitHub Actions #47464670127](https://github.com/ys30/Climate-Grid-Stress-Prediction/actions/runs/47464670127). For the adjacent-month, same-weekday, observed-load peak ±10%, candidate ERA5 local-day mean temperature ±2°C condition, the matched-day counts and mean **event-minus-control archived DF APE contrasts (percentage points)** were:
+
+| BA | A (matched days, APE pp) | B (matched days, APE pp) | C (matched days, APE pp) |
+|---|---|---|---|
+| CISO (17 event days) | 8, +1.009 | 8, +1.009 | 9, +0.384 |
+| AZPS (13 event days) | 13, −0.713 | 13, −0.476 | 13, −0.910 |
+| BPAT (18 event days) | 8, −0.570 | 8, −0.570 | 11, +0.087 |
+
+The spatial treatment affects *match eligibility and control selection*, not observed event APE; the BPAT proxy-C mean crosses zero while its selected matched event count increases from eight to eleven. These are neither all-event estimates nor proof of forecast model improvement. Some matching scenarios include few independently matched extreme-load episodes; significance or confidence intervals should not be inferred from 48 correlated event days. Episode-clustered conditional uncertainty and leave-one-episode-out analysis require a separate **completed empirical** run and are not certified by a green CI that skipped real source processing.
+
+The local vs UTC comparison is a **different-estimand sensitivity analysis**: both the UTC-day and local-day event sets, source-hour intervals and matched historical control selections may differ. Proxy geographic boundaries and the first-issued historical EIA DF vintages remain unverified. The originally frozen UTC Table 1 effect estimates are not overwritten. Full numerical evidence and provenance are recorded in [the source-verified 54-scenario local study report](../reports/C2_E2_VERIFIED_REAL_LOCAL_DAY_MATCHED_APE_54_SCENARIOS.md).
+
 ### 3.2. Matched-only APE contrasts differ by aggregation and proxy
 
 The reference scenario's **day-weighted** event-minus-control recorded APE contrasts are CISO +1.918/+0.995/+0.706 pp across proxies A/B/C, AZPS −0.102 pp for all three, and BPAT +0.060/−0.309/+0.553 pp. The corresponding **episode-equal** contrasts are CISO +0.927/+1.148/−0.329 pp, AZPS −0.032 pp for all three, and BPAT −0.095/−0.537/+0.532 pp. In some scenarios changing the aggregation level changes the contrast's sign; this should be understood as weighting sensitivity, not contradictory inference.
