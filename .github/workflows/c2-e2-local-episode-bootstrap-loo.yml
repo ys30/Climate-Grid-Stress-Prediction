@@ -33,10 +33,10 @@ jobs:
           status=$(gh api repos/$GH_REPO/actions/runs/47464670127 --jq '.conclusion')
           echo "original source-locked local match status=$status"
           if [ "$status" != "success" ]; then
-            echo "eligible=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "eligible=true" >> "$GITHUB_OUTPUT"
+            echo "::error::Real source-locked matching is not complete; do not report a skipped-bootstrap workflow as success"
+            exit 1
           fi
+          echo "eligible=true" >> "$GITHUB_OUTPUT"
       - name: Retrieve original EIA source-local events and real ERA5 selected matched pairs
         if: steps.gate.outputs.eligible == 'true'
         run: |
