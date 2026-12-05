@@ -1,0 +1,71 @@
+name: C2 E2 REAL UTC-local common event original hourly physical intersection
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/c2_e2_utc_local_common_physical_hour_windows.py'
+      - 'tests/test_c2_e2_utc_local_common_physical_hour_windows.py'
+      - '.github/workflows/c2-e2-utc-local-common-physical-hour-windows.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  source-verified-common-event-hours:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ys30/Climate-Grid-Stress-Prediction
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Test strict original interval midpoint, DST and missing-hour contracts
+        run: python -m unittest discover -s tests -p 'test_c2_e2_utc_local_common_physical_hour_windows.py' -v
+      - name: Require successful original source-hour and frozen 39-event label cohorts
+        run: |
+          for run in 47493919439 47156451163 46317755553; do
+            status=$(gh api "repos/$GH_REPO/actions/runs/$run" --jq '.conclusion')
+            if [ "$status" != "success" ]; then
+              echo "::error::Real source verification run $run failed ($status)"
+              exit 1
+            fi
+          done
+      - name: Download original pinned 2024 EIA-930 CISO and AZPS/BPAT source ZIPs
+        run: |
+          mkdir -p original/zip original/utc original/local
+          for item in "15291715914 ciso" "15292129405 other"; do
+            set -- $item
+            curl --fail --location --retry 3 \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/ys30/Climate-Grid-Stress-Prediction/actions/artifacts/$1/zip" \
+              -o "original/zip/$2.zip"
+          done
+          gh run download 46317755553 -n c2-e2-2024-source-locked-original-events-NOT-MODEL -D original/utc
+          gh run download 47156451163 -n c2-e2-REAL-LOCAL-DAY-2024-P95-AND-2023-CONTROLS-PREWEATHER-NOT-FINAL -D original/local
+      - name: Reconstruct exact common BA/date physical source hours and independently reproduce source D/DF APE
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import subprocess
+          def one(folder,filename):
+              files=list(Path(folder).rglob(filename))
+              if len(files)!=1:raise ValueError(f"missing unique real source {filename}")
+              return str(files[0])
+          args=["python","-u","-m","scripts.c2_e2_utc_local_common_physical_hour_windows",
+            "--ciso","original/zip/ciso.zip","--other","original/zip/other.zip",
+            "--utc-events",one("original/utc","frozen_events_2024.csv"),
+            "--local-events",one("original/local","2024_exploratory_local_P95_persistent_events.csv"),
+            "--out","results/original_real_39_common_label_physical_hour_intersection"]
+          subprocess.run(args,check=True)
+          PY
+          cat results/original_real_39_common_label_physical_hour_intersection/UTC_local_common_hour_overlap_BA_summary.csv
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: c2-e2-REAL-39-UTC-LOCAL-BA-COMMON-EVENT-PHYSICAL-HOUR-INTERSECTION
+          path: results/
+          if-no-files-found: warn
+          retention-days: 30
