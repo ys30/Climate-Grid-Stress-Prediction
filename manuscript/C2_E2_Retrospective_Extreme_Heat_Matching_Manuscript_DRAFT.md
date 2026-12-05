@@ -149,6 +149,20 @@ The newly completed authentic source-event overlap audit [GitHub Actions #474939
 
 The local vs UTC comparison is a **different-estimand sensitivity analysis**: both the UTC-day and local-day event sets, source-hour intervals and matched historical control selections may differ. Proxy geographic boundaries and the first-issued historical EIA DF vintages remain unverified. The originally frozen UTC Table 1 effect estimates are not overwritten. Full numerical evidence and provenance are recorded in [the source-verified 54-scenario local study report](../reports/C2_E2_VERIFIED_REAL_LOCAL_DAY_MATCHED_APE_54_SCENARIOS.md).
 
+### 3.1e. Original physical-hour reconciliation of shared UTC and local extreme-load date labels
+
+We independently reconstructed the original EIA-930 hour-ending D/DF records as interval-midpoint physical timestamps and compared the actual source-hour windows associated with the **39** BA-date labels common to the original UTC-day (51 BA-days, 14 episodes) and separate BA-local-day (48 BA-days, 13 episodes) extreme-event rosters. The two analyses were kept as distinct frozen event selections. The genuine-source workflow passed exact original peak-load and archived peak-APE reproduction checks and emitted a separate manuscript-ready aggregate table.
+
+| BA | Shared BA-date labels | Mean shared original physical hours | Observed peak MW changes | Disjoint observed peak-hour timestamp sets | Mean local−UTC archived peak APE (pp) |
+|---|---:|---:|---:|---:|---:|
+| CISO | 12 | 17.000 (range 17–17) | 12/12 | 12/12 | −0.534 |
+| AZPS | 10 | 17.000 (range 17–17) | 10/10 | 10/10 | +0.795 |
+| BPAT | 17 | 16.059 (range 16–17) | 7/17 | 7/17 | −0.012 |
+
+Across these 39 labels, the observed daily peak differs in **29** when recomputed using the respective UTC versus BA-local source-hour windows. These windows overlap but are not identical physical 24-hour observations; a changed peak therefore reflects window selection, not a change to the underlying measured hourly demand. The mean APE differences compare source-archived daily peak discrepancies on the same BA/calendar **labels**, not identical source-hour supports. They must not be interpreted as event-versus-control contrasts, prospective forecast skill, or a causal timezone effect. Different initial event membership between UTC and local rosters is separately documented above and cannot be repaired by date-label matching alone.
+
+**Independent evidence:** [source-verified original EIA-930 CI #47555051571](https://github.com/ys30/Climate-Grid-Stress-Prediction/actions/runs/47555051571), archived artifact `15946384682`; [standalone research report](../reports/C2_E2_REAL_39_PHYSICAL_HOUR_MANUSCRIPT_RESULTS_2026_12_05.md). These are descriptive day-boundary sensitivity results and do not modify reference matching Table 1. The original historical DF issuance-time vintage and operational BA geography remain unverified.
+
 ### 3.2. Matched-only APE contrasts differ by aggregation and proxy
 
 The reference scenario's **day-weighted** event-minus-control recorded APE contrasts are CISO +1.918/+0.995/+0.706 pp across proxies A/B/C, AZPS −0.102 pp for all three, and BPAT +0.060/−0.309/+0.553 pp. The corresponding **episode-equal** contrasts are CISO +0.927/+1.148/−0.329 pp, AZPS −0.032 pp for all three, and BPAT −0.095/−0.537/+0.532 pp. In some scenarios changing the aggregation level changes the contrast's sign; this should be understood as weighting sensitivity, not contradictory inference.
