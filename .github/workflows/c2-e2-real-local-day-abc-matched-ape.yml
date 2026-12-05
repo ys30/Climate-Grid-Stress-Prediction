@@ -1,0 +1,58 @@
+name: C2 E2 genuine local-day ERA5 ABC historical matched APE sensitivity
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/c2_e2_real_local_day_abc_matched_ape.py'
+      - 'tests/test_c2_e2_real_local_day_abc_matched_ape.py'
+      - '.github/workflows/c2-e2-real-local-day-abc-matched-ape.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  source-locked-local-day-descriptive-match:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ys30/Climate-Grid-Stress-Prediction
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install original reproducible Hungarian matching dependencies
+        run: python -m pip install 'numpy>=1.26,<3' 'scipy>=1.12,<2'
+      - name: Validate matching uniqueness and strict original real-weather admission
+        run: python -m unittest discover -s tests -p 'test_c2_e2_real_local_day_abc_matched_ape.py' -v
+      - name: Retrieve source-verified 2024/2023 local load cohort and all-60 original ERA5 local exposure
+        run: |
+          mkdir -p original/events original/weather
+          gh run download 47156451163 -n c2-e2-REAL-LOCAL-DAY-2024-P95-AND-2023-CONTROLS-PREWEATHER-NOT-FINAL -D original/events
+          gh run download 47459378981 -n c2-e2-GENUINE-ERA5-ABC-ALL60-HOURLY-LOCAL-DAY-SOURCE-AUDITED-NOT-MATCHED -D original/weather
+      - name: Require source SHA, 48 real event days, 1039 historical controls and 3261 original weather days
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import subprocess
+          def one(root,pattern):
+              found=list(Path(root).rglob(pattern))
+              if len(found)!=1:raise ValueError(f"expected one original {pattern}; got {len(found)}")
+              return found[0]
+          cmd=["python","-u","-m","scripts.c2_e2_real_local_day_abc_matched_ape",
+               "--events",str(one("original/events","2024_exploratory_local_P95_persistent_events.csv")),
+               "--controls",str(one("original/events","2023_local_day_controls_below_2024_local_P95_before_ERA5.csv")),
+               "--weather",str(one("original/weather","local_day_real_hourly_ERA5_ABC_exposures_UNAPPROVED.csv")),
+               "--weather-manifest",str(one("original/weather","local_day_hourly_source_coverage_admission.json")),
+               "--out","results/real_local_BA_ERA5_ABC_matched_APE_exploratory"]
+          subprocess.run(cmd,check=True)
+          PY
+          cat results/real_local_BA_ERA5_ABC_matched_APE_exploratory/local_real_ERA5_ABC_matched_APE_summary.csv
+          cat results/real_local_BA_ERA5_ABC_matched_APE_exploratory/scientific_admission.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: c2-e2-REAL-LOCAL-2024-2023-ERA5-ABC-MATCHED-APE-EXPLORATORY-NOT-CAUSAL
+          path: results/
+          if-no-files-found: warn
+          retention-days: 30
