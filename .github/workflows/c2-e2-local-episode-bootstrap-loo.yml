@@ -1,0 +1,69 @@
+name: C2 E2 LOCAL matched ERA5 ABC episode-cluster robustness
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/c2_e2_real_local_episode_uncertainty.py'
+      - 'tests/test_c2_e2_real_local_episode_uncertainty.py'
+      - '.github/workflows/c2-e2-local-episode-bootstrap-loo.yml'
+  workflow_run:
+    workflows:
+      - C2 E2 genuine local-day ERA5 ABC historical matched APE sensitivity
+    types: [completed]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  source-locked-episode-uncertainty:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ys30/Climate-Grid-Stress-Prediction
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Validate episode-based bootstrap contracts
+        run: python -m unittest discover -s tests -p 'test_c2_e2_real_local_episode_uncertainty.py' -v
+      - name: Fail closed unless original real-data matching workflow succeeded
+        id: gate
+        run: |
+          status=$(gh api repos/$GH_REPO/actions/runs/47464670127 --jq '.conclusion')
+          echo "original source-locked local match status=$status"
+          if [ "$status" != "success" ]; then
+            echo "eligible=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "eligible=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Retrieve original EIA source-local events and real ERA5 selected matched pairs
+        if: steps.gate.outputs.eligible == 'true'
+        run: |
+          mkdir -p original/events original/matches
+          gh run download 47156451163 -n c2-e2-REAL-LOCAL-DAY-2024-P95-AND-2023-CONTROLS-PREWEATHER-NOT-FINAL -D original/events
+          gh run download 47464670127 -n c2-e2-REAL-LOCAL-2024-2023-ERA5-ABC-MATCHED-APE-EXPLORATORY-NOT-CAUSAL -D original/matches
+      - name: Calculate conditional episode-equal bootstrap and fixed historical matching LOO
+        if: steps.gate.outputs.eligible == 'true'
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import subprocess
+          def one(root,pattern):
+              files=list(Path(root).rglob(pattern))
+              if len(files)!=1:raise ValueError(f"missing unique source artifact {pattern}")
+              return files[0]
+          subprocess.run(["python","-m","scripts.c2_e2_real_local_episode_uncertainty",
+             "--events",str(one("original/events","2024_exploratory_local_P95_persistent_events.csv")),
+             "--pairs",str(one("original/matches","local_real_ERA5_ABC_matched_pairs.csv")),
+             "--summary",str(one("original/matches","local_real_ERA5_ABC_matched_APE_summary.csv")),
+             "--repetitions","3000","--out","results/local_episode_cluster_robustness"],check=True)
+          PY
+          cat results/local_episode_cluster_robustness/local_episode_equal_cluster_bootstrap_54cells.csv
+      - uses: actions/upload-artifact@v4
+        if: steps.gate.outputs.eligible == 'true'
+        with:
+          name: c2-e2-REAL-LOCAL-ERA5-ABC-EPISODE-CLUSTER-UNCERTAINTY-EXPLORATORY
+          path: results/
+          retention-days: 30
+          if-no-files-found: error
