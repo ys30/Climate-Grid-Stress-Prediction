@@ -1,0 +1,26 @@
+name: C2 E3 weather feature issue-time leakage contracts
+on:
+  push:
+    paths:
+      - 'scripts/c2_e3_feature_availability_gate.py'
+      - 'tests/test_c2_e3_feature_availability_gate.py'
+      - '.github/workflows/c2-e3-feature-availability-contract.yml'
+  pull_request:
+    paths:
+      - 'scripts/c2_e3_feature_availability_gate.py'
+      - 'tests/test_c2_e3_feature_availability_gate.py'
+      - '.github/workflows/c2-e3-feature-availability-contract.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-feature-availability-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Reject ERA5 reanalysis masquerading as issue-time forecast weather
+        run: python -m unittest discover -s tests -p 'test_c2_e3_feature_availability_gate.py' -v
