@@ -1,0 +1,26 @@
+name: C2 E3 paired retrospective peak error contracts
+on:
+  push:
+    paths:
+      - 'scripts/c2_e3_paired_peak_evaluation.py'
+      - 'tests/test_c2_e3_paired_peak_evaluation.py'
+      - '.github/workflows/c2-e3-paired-peak-evaluation-contract.yml'
+  pull_request:
+    paths:
+      - 'scripts/c2_e3_paired_peak_evaluation.py'
+      - 'tests/test_c2_e3_paired_peak_evaluation.py'
+      - '.github/workflows/c2-e3-paired-peak-evaluation-contract.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  paired-retrospective-evaluation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Run matched-target, signed-error, episode-sparsity, and data-leakage tests
+        run: python -m unittest discover -s tests -p 'test_c2_e3_paired_peak_evaluation.py' -v
