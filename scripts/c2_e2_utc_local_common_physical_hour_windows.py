@@ -34,8 +34,8 @@ def reconstruct(records,labels):
             while t<end:
                 yield t
                 t+=dt.timedelta(hours=1)
-        U=list(iter_hours(utc_start,utc_start+dt.timedelta(days=1)))
-        L=list(iter_hours(local_start,local_end))
+        U=list(iter_hours(utc_start+dt.timedelta(minutes=30),utc_start+dt.timedelta(days=1,minutes=30)))
+        L=list(iter_hours(local_start+dt.timedelta(minutes=30),local_end+dt.timedelta(minutes=30)))
         if len(U)!=24 or len(L) not in (23,24,25):raise ValueError("unexpected UTC/local physical window")
         both=sorted(set(U)&set(L));uonly=sorted(set(U)-set(L));lonly=sorted(set(L)-set(U))
         if len(set(U)|set(L))!=len(both)+len(uonly)+len(lonly):raise AssertionError("hour-set accounting")
