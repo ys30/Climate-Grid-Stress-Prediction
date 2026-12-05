@@ -131,7 +131,17 @@ A separate source-locked one-to-one Hungarian historical match across **54 BA ×
 | AZPS (13 event days) | 13, −0.713 | 13, −0.476 | 13, −0.910 |
 | BPAT (18 event days) | 8, −0.570 | 8, −0.570 | 11, +0.087 |
 
-The spatial treatment affects *match eligibility and control selection*, not observed event APE; the BPAT proxy-C mean crosses zero while its selected matched event count increases from eight to eleven. These are neither all-event estimates nor proof of forecast model improvement. Some matching scenarios include few independently matched extreme-load episodes; significance or confidence intervals should not be inferred from 48 correlated event days. Episode-clustered conditional uncertainty and leave-one-episode-out analysis require a separate **completed empirical** run and are not certified by a green CI that skipped real source processing.
+The spatial treatment affects *match eligibility and control selection*, not observed event APE; the BPAT proxy-C mean crosses zero while its selected matched event count increases from eight to eleven. These are neither all-event estimates nor proof of forecast model improvement. Some matching scenarios include few independently matched extreme-load episodes; uncertainty must be based on source-local event clusters, not 48 independent event days. The **actual empirical** conditional 3,000-draw episode-cluster bootstrap and fixed-matching 13-episode leave-one-out pipeline completed [GitHub Actions #47470872691](https://github.com/ys30/Climate-Grid-Stress-Prediction/actions/runs/47470872691), including original matched-pair downloads, numerical bootstrap, LOO calculations and artifact upload. All **54 of 54** conditional exploratory 95% percentile intervals include zero; this is not proof of zero effect, nor a test that accounts for re-optimization of historical control selection.
+
+For the same adjacent-month and ±2 °C illustrative sensitivity, the **episode-equal** event-minus-control APE differences and exploratory conditional 95% percentile intervals were:
+
+| BA | A: episode-equal APE pp [95%] | B: episode-equal APE pp [95%] | C: episode-equal APE pp [95%] |
+|---|---|---|---|
+| CISO | +0.798 [−1.138, +3.292] | +1.186 [−1.608, +3.762] | +0.459 [−1.138, +3.181] |
+| AZPS | +0.118 [−1.693, +1.930] | −0.234 [−1.498, +1.857] | −0.422 [−1.517, +0.674] |
+| BPAT | −0.934 [−2.337, +0.469] | −0.934 [−2.337, +0.469] | −0.153 [−0.765, +0.463] |
+
+The AZPS-A descriptive **day-weighted** estimate was −0.713 pp while the **episode-equal** estimate was +0.118 pp; their sign disagreement is a consequence of different event weighting, not independent causal evidence. Only four 2024 source-local episodes underlie each of AZPS and BPAT, and five underlie CISO. The intervals condition on the Hungarian-selected historical matches and unapproved spatial proxies, and do not account for match-selection uncertainty, model structure or forecast issue-time vintage.
 
 The local vs UTC comparison is a **different-estimand sensitivity analysis**: both the UTC-day and local-day event sets, source-hour intervals and matched historical control selections may differ. Proxy geographic boundaries and the first-issued historical EIA DF vintages remain unverified. The originally frozen UTC Table 1 effect estimates are not overwritten. Full numerical evidence and provenance are recorded in [the source-verified 54-scenario local study report](../reports/C2_E2_VERIFIED_REAL_LOCAL_DAY_MATCHED_APE_54_SCENARIOS.md).
 
