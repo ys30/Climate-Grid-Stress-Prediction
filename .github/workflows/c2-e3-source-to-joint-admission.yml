@@ -1,0 +1,46 @@
+name: C2 E3 source-to-joint admission waterfall
+on:
+  push:
+    paths:
+      - 'scripts/c2_e3_source_to_joint_admission.py'
+      - 'tests/test_c2_e3_source_to_joint_admission.py'
+      - '.github/workflows/c2-e3-source-to-joint-admission.yml'
+      - 'docs/E2_WAVE*_VERIFIED_STATUS.json'
+      - 'docs/E2_CISO2024_STANDALONE_SOURCE_STATUS.json'
+      - 'docs/E2_AZPS2023_DIAGNOSTIC_STATUS.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-evidence-waterfall:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Unit-test source to joint admission boundaries
+        run: python -m unittest discover -s tests -p 'test_c2_e3_source_to_joint_admission.py' -v
+      - name: Produce strict 24 BA-year real-source status matrix
+        run: |
+          python -m scripts.c2_e3_source_to_joint_admission --repo-root . --output results/e3_admission/E3_BA_year_source_to_joint_gate.csv
+          python - <<'PY'
+          import csv
+          rows=list(csv.DictReader(open('results/e3_admission/E3_BA_year_source_to_joint_gate.csv',newline='')))
+          assert len(rows)==24
+          assert sum(r['eia_source_verified']=='True' for r in rows)==23
+          assert sum(r['era5_joint_scientific_admission']=='True' for r in rows)==0
+          failed=[(r['ba'],r['year']) for r in rows if r['eia_source_verified']!='True']
+          assert failed==[('AZPS','2023')],failed
+          with open('results/e3_admission/README.md','w') as f:
+              f.write('# E3 source-only scientific admission waterfall\n\n')
+              f.write('23/24 EIA BA-years source verified; AZPS 2023 blocked.\n\n')
+              f.write('0/24 independently admitted complete EIA×ERA5 joint BA-years; no forecast or CMIP6/PyPSA model has been admitted.\n')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: c2-e3-REAL-SOURCE-STATUS-ONLY-NO-MODEL-ADMISSION
+          path: results/e3_admission/
+          retention-days: 30
+          if-no-files-found: error
