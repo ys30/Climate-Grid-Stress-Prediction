@@ -1,0 +1,62 @@
+name: C2 E2 independent empirical local episode bootstrap and LOO findings audit
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/c2_e2_audit_real_local_episode_uncertainty.py'
+      - 'tests/test_c2_e2_audit_real_local_episode_uncertainty.py'
+      - '.github/workflows/c2-e2-audit-empirical-local-episode-uncertainty.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  original-statistical-artifact-reconciliation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ys30/Climate-Grid-Stress-Prediction
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Test synthetic statistical integrity contracts only
+        run: python -m unittest discover -s tests -p 'test_c2_e2_audit_real_local_episode_uncertainty.py' -v
+      - name: Require actual original empirical 3000-draw episode bootstrap and LOO success
+        run: |
+          status=$(gh api repos/$GH_REPO/actions/runs/47470872691 --jq '.conclusion')
+          if [ "$status" != "success" ]; then
+            echo "::error::Original empirical episode bootstrap did not succeed"
+            exit 1
+          fi
+          gh api "repos/$GH_REPO/actions/runs/47470872691/jobs" --jq '.jobs[0].steps[] | [.name,.conclusion] | @tsv' > original_empirical_job_steps.tsv
+          for stage in 'Retrieve original EIA source-local events and real ERA5 selected matched pairs' 'Calculate conditional episode-equal bootstrap and fixed historical matching LOO' 'Run actions/upload-artifact@v4'; do
+            if ! grep -Fq "$stage"$'\t'success original_empirical_job_steps.tsv; then
+              echo "::error::Empirical step absent or skipped: $stage"
+              exit 1
+            fi
+          done
+      - name: Read archived real 54-cell bootstrap and 234-event LOO original source output
+        run: |
+          mkdir -p original/episode
+          gh run download 47470872691 -n c2-e2-REAL-LOCAL-ERA5-ABC-EPISODE-CLUSTER-UNCERTAINTY-EXPLORATORY -D original/episode
+          python - <<'PY'
+          from pathlib import Path
+          import subprocess
+          def member(pattern):
+              hits=list(Path("original/episode").rglob(pattern))
+              if len(hits)!=1:raise ValueError(f"missing/duplicated source statistical member {pattern}")
+              return hits[0]
+          subprocess.run(["python","-m","scripts.c2_e2_audit_real_local_episode_uncertainty",
+             "--bootstrap",str(member("local_episode_equal_cluster_bootstrap_54cells.csv")),
+             "--loo",str(member("local_episode_leave_one_out_fixed_matches.csv")),
+             "--manifest",str(member("scientific_admission.json")),
+             "--output","results/independent_genuine_local_episode_uncertainty_reconciliation.json"],check=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: c2-e2-INDEPENDENT-GENUINE-LOCAL-EPISODE-BOOTSTRAP-LOO-AUDIT
+          path: results/
+          retention-days: 30
+          if-no-files-found: error
