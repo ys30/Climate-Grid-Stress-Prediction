@@ -11,6 +11,14 @@ The latest audit finds that SRP Huber underpredicted observed daily peaks on **a
 
 **Next-stage frozen design:** [E2→E3 extreme forecast admission protocol](reports/C2_E2_E3_EXTREME_FORECAST_ADMISSION_PROTOCOL_2026_11_26.md). Read the [duration/signed-error audit](reports/C2_2026_11_26_FOUR_BA_EPISODE_DURATION_SIGNED_ERROR_NO_RETRAIN_AUDIT.md). All uninspected future validation, forecast issue-time weather, data-identity and extreme-load reliability gates are explicitly **not yet passed**.
 
+## C2 E2: fully source-audited real BA-local ERA5 hourly data (2026-12-04)
+
+**Verified milestone:** [original real all-60 hourly archive and 2023/2024 BA-local ERA5 reconstruction, GitHub Actions #47459378981](https://github.com/ys30/Climate-Grid-Stress-Prediction/actions/runs/47459378981) **passed all actual source download, independent SHA audit, and 23/24/25-hour local aggregation steps**. The archived result contains **416 true UTC source dates**, **119,808 source-hour rows across 4 BA labels × A/B/C**, **78,264/78,264 required CISO/AZPS/BPAT × A/B/C × hour keys**, and **3,261 genuine local BA×proxy×day temperatures for 48 2024 persistent load-event BA-days and 1,039 2023 historical preweather control BA-days**. Missing required hours: **zero**; no synthetic weather or UTC daily-mean relabeling. [Full source audit report](reports/C2_E2_VERIFIED_REAL_ALL60_LOCAL_ERA5_AND_MATCHING_PROTOCOL.md).
+
+**Next independent analysis:** [real local-day A/B/C historical one-to-one matched archived DF APE, CI #47464670127](https://github.com/ys30/Climate-Grid-Stress-Prediction/actions/runs/47464670127), and [conditional episode bootstrap/leave-one-out CI #47464847972](https://github.com/ys30/Climate-Grid-Stress-Prediction/actions/runs/47464847972). Results must be read from a successful actual run before describing local APE contrasts; do not infer them from data coverage or synthetic software tests.
+
+The **source-frozen original UTC** baseline remains **51 event BA-days / 14 episodes** and is **not overwritten** by the new 48 event BA-day / 13-episode local sensitivity. Candidate proxy geographies A/B/C are not independently validated BA operational territories, historical reporting-zone authority remains secondary-source, and EIA DF original issue-time vintage has not been verified. These results are **exploratory retrospective matching only**, not prospective forecast skill or causal climate attribution.
+
 ## Scientific tracks
 A. Weather-driven historical associations and counterfactual weather normalization; separate long-term anthropogenic climate attribution only when a defensible climate counterfactual is supplied.
 B. Out-of-time validated weather–electricity predictions, downscaled CMIP6-driven forecasts, and assumption-conditioned PyPSA stress screens.
