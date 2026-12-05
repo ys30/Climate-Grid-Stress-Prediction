@@ -1,0 +1,61 @@
+name: C2 E2 original UTC versus BA-local frozen event calendar-label overlap
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/c2_e2_utc_local_event_label_overlap.py'
+      - 'tests/test_c2_e2_utc_local_event_label_overlap.py'
+      - '.github/workflows/c2-e2-utc-local-event-label-overlap.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  original-source-calendar-overlap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ys30/Climate-Grid-Stress-Prediction
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Validate frozen source-event cohort and non-equivalence safety contracts
+        run: python -m unittest discover -s tests -p 'test_c2_e2_utc_local_event_label_overlap.py' -v
+      - name: Fail unless both original 51-day UTC and independent 48-day BA-local source cohorts succeeded
+        run: |
+          for run in 46317755553 47156451163; do
+            status=$(gh api "repos/$GH_REPO/actions/runs/$run" --jq '.conclusion')
+            if [ "$status" != "success" ]; then
+              echo "::error::Unverified frozen original source events $run ($status)"
+              exit 1
+            fi
+          done
+      - name: Download pinned original real EIA-930 source event rosters
+        run: |
+          mkdir -p original/utc original/local
+          gh run download 46317755553 -n c2-e2-2024-source-locked-original-events-NOT-MODEL -D original/utc
+          gh run download 47156451163 -n c2-e2-REAL-LOCAL-DAY-2024-P95-AND-2023-CONTROLS-PREWEATHER-NOT-FINAL -D original/local
+      - name: Independently compare identical calendar labels without declaring identical day windows
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import subprocess
+          def one(folder,filename):
+              hits=list(Path(folder).rglob(filename))
+              if len(hits)!=1:raise ValueError(f"original source roster member absent or ambiguous: {filename}")
+              return str(hits[0])
+          subprocess.run(["python","-u","-m","scripts.c2_e2_utc_local_event_label_overlap",
+             "--utc-events",one("original/utc","frozen_events_2024.csv"),
+             "--local-events",one("original/local","2024_exploratory_local_P95_persistent_events.csv"),
+             "--out","results/UTC_vs_local_real_BA_calendar_label_overlap"],check=True)
+          PY
+          cat results/UTC_vs_local_real_BA_calendar_label_overlap/UTC_vs_local_frozen_event_date_label_overlap.csv
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: c2-e2-REAL-ORIGINAL-UTC-LOCAL-BA-CALENDAR-EVENT-LABEL-OVERLAP-NOT-CAUSAL
+          path: results/
+          retention-days: 30
+          if-no-files-found: warn
