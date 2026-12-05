@@ -43,9 +43,9 @@ def joint_observations(folder):
         if key in found:
             raise ValueError("Duplicate BA-year joint candidate")
         # Python with_suffix would not remove '.manifest.json' correctly.
-        if not manifest_file.name.endswith(".csv.manifest.json"):
+        if not manifest_file.name.endswith(".manifest.json"):
             raise ValueError("Expected a CSV-associated manifest")
-        csvfile = manifest_file.with_name(manifest_file.name[:-len(".manifest.json")])
+        csvfile = manifest_file.with_name(manifest_file.name[:-len(".manifest.json")] + ".csv")
         if not csvfile.is_file():
             raise ValueError("Joint CSV absent: " + str(csvfile))
         digest = hashlib.sha256(csvfile.read_bytes()).hexdigest()
