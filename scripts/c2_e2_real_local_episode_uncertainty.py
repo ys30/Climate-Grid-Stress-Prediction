@@ -47,9 +47,9 @@ def study(events,pairs,summary,reps=3000):
         evape=float(r["event_APE_pct"]);coape=float(r["control_APE_pct"])
         if k not in ref or not ep or ep!=r["episode"] or (k,d) in seen:
             raise ValueError("selected source-local pair membership mismatch")
-        if ctrl[:4]!="2023" or (k,ctrl) in controls or not math.isfinite(delta) or abs(delta-(evape-coape))>1e-7:
+        if ctrl[:4]!="2023" or ctrl in controls[k] or not math.isfinite(delta) or abs(delta-(evape-coape))>1e-7:
             raise ValueError("original history reuse, year or APE mismatch")
-        seen.add((k,d));controls[k].add((k,ctrl))
+        seen.add((k,d));controls[k].add(ctrl)
         matched[k].append((ep,delta))
     output=[];loo=[]
     for ba in BAS:
