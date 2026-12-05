@@ -5,6 +5,8 @@ on:
     paths:
       - 'scripts/c2_e2_utc_local_common_physical_hour_windows.py'
       - 'tests/test_c2_e2_utc_local_common_physical_hour_windows.py'
+      - 'scripts/c2_e2_real_physical_hour_manuscript_table.py'
+      - 'tests/test_c2_e2_real_physical_hour_manuscript_table.py'
       - '.github/workflows/c2-e2-utc-local-common-physical-hour-windows.yml'
 permissions:
   contents: read
@@ -23,6 +25,8 @@ jobs:
           python-version: '3.11'
       - name: Test strict original interval midpoint, DST and missing-hour contracts
         run: python -m unittest discover -s tests -p 'test_c2_e2_utc_local_common_physical_hour_windows.py' -v
+      - name: Test frozen 39-label scientific manuscript table gate
+        run: python -m unittest discover -s tests -p 'test_c2_e2_real_physical_hour_manuscript_table.py' -v
       - name: Require successful original source-hour and frozen 39-event label cohorts
         run: |
           for run in 47493919439 47156451163 46317755553; do
@@ -62,6 +66,12 @@ jobs:
           subprocess.run(args,check=True)
           PY
           cat results/original_real_39_common_label_physical_hour_intersection/UTC_local_common_hour_overlap_BA_summary.csv
+      - name: Derive and print source-only descriptive BA manuscript table
+        run: |
+          python -m scripts.c2_e2_real_physical_hour_manuscript_table \
+            --input-dir results/original_real_39_common_label_physical_hour_intersection \
+            --out-dir results/manuscript_table
+          cat results/manuscript_table/E2_39_common_labels_physical_hour_manuscript_table.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
