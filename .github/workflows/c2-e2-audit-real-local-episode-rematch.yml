@@ -1,0 +1,62 @@
+name: C2 E2 independent REAL local-episode Hungarian rematch source audit
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/c2_e2_audit_real_local_episode_rematch.py'
+      - 'tests/test_c2_e2_audit_real_local_episode_rematch.py'
+      - '.github/workflows/c2-e2-audit-real-local-episode-rematch.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  independent-real-episode-rematch-archive-verification:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ys30/Climate-Grid-Stress-Prediction
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Test statistical source integrity contracts on synthetic fixtures
+        run: python -m unittest discover -s tests -p 'test_c2_e2_audit_real_local_episode_rematch.py' -v
+      - name: Require genuine completed re-Hungarian matching with uploaded original source artifact
+        run: |
+          conclusion=$(gh api repos/$GH_REPO/actions/runs/47489758809 --jq '.conclusion')
+          if [ "$conclusion" != "success" ]; then
+            echo "::error::Original 234 genuine reoptimized Hungarian scenarios are not complete"
+            exit 1
+          fi
+          gh api "repos/$GH_REPO/actions/runs/47489758809/jobs" --jq '.jobs[0].steps[] | [.name,.conclusion] | @tsv' > original_steps.tsv
+          for name in 'Recover immutable source EIA local cohort, complete real BA-local ERA5 and validated matched pairs' 'Delete each local extreme-load episode and re-run 2023 historical Hungarian assignment' 'Run actions/upload-artifact@v4'; do
+            if ! grep -Fq "$name"$'\t'success original_steps.tsv; then
+              echo "::error::Original real data step not successful: $name"
+              exit 1
+            fi
+          done
+      - name: Download original actual 234 scenario and all rematched historical pair records
+        run: |
+          mkdir -p original/rematched
+          gh run download 47489758809 -n c2-e2-REAL-LOCAL-ERA5-EPISODE-DELETION-HUNGARIAN-REMATCH-NOT-CAUSAL -D original/rematched
+          python - <<'PY'
+          from pathlib import Path
+          import subprocess
+          def one(pattern):
+              hits=list(Path("original/rematched").rglob(pattern))
+              if len(hits)!=1:raise ValueError("missing original empirical rematch source "+pattern)
+              return str(hits[0])
+          subprocess.run(["python","-u","-m","scripts.c2_e2_audit_real_local_episode_rematch",
+             "--summary",one("local_episode_hungarian_REMATCH_234_scenarios.csv"),
+             "--pairs",one("local_episode_hungarian_REMATCH_original_vs_reassigned_pairs.csv"),
+             "--manifest",one("scientific_admission.json"),
+             "--out","results/independent_234_real_episode_rematch_source_audit.json"],check=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: c2-e2-INDEPENDENT-REAL-LOCAL-EPISODE-HUNGARIAN-REMATCH-SHA-AUDIT
+          path: results/
+          retention-days: 30
+          if-no-files-found: error
