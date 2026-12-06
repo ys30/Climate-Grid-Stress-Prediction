@@ -137,7 +137,7 @@ def markdown(r):
         f"**{r['srp_persistent_high_load_huber_delta_mw']:+.3f} MW**.\n\n"
         "- The separate source-flagged *training-only* sensitivity is recorded in `summary.json` "
         "for all four BAs and both estimators; no test records are asserted cleaned, "
-        "and a difference between independently fitted model-pair MAEs is not a causal treatment effect.\\n\\n"
+        "and a difference between independently fitted model-pair MAEs is not a causal treatment effect.\n\n"
         "**CRITICAL:** Annual and persistent high-load figures refer to **different denominator cohorts**. "
         "Do not subtract them or treat the event subset as independent of the annual set. "
         "No daily-level signed underforecast fraction can be recomputed from these aggregate tables; "
