@@ -33,6 +33,7 @@ def evaluate(rows,*,expected_rows=EXPECTED_ORIGINAL_ROWS, require_both_estimator
     seen=set()
     episodes=defaultdict(list)
     same_target_observations={}
+    physical_day_observations={}
     estimator_membership=defaultdict(set)
     for line,r in enumerate(rows,2):
         try:
@@ -55,6 +56,16 @@ def evaluate(rows,*,expected_rows=EXPECTED_ORIGINAL_ROWS, require_both_estimator
             if not all(map(math.isfinite,(actual,base,weather))) or actual<=0 or min(base,weather)<0:
                 raise ValueError("Nonfinite / nonphysical source prediction")
             source_flagged=flag(r["source_flagged"])
+            # The same BA/date/target can appear in several OVERLAPPING event
+            # strata. Its original load and source QA may not change with
+            # event label or model. Avoid silently treating conflicting
+            # versions of one physical source day as independent evidence.
+            physical=(ba,day,target)
+            physical_fingerprint=(actual,source_flagged)
+            if (physical in physical_day_observations and
+                    physical_day_observations[physical] != physical_fingerprint):
+                raise ValueError("Same physical BA/date/target has conflicting actual or source flag")
+            physical_day_observations[physical]=physical_fingerprint
             # Compare Ridge/Huber only on identical source targets/events.
             shared=(ba,day,target,event)
             fingerprint=(actual,episode,source_flagged)
