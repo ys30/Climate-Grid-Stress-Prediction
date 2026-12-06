@@ -215,6 +215,46 @@ def duration_stratified_errors(rows, *, expected_rows=EXPECTED_ORIGINAL_ROWS,
             "operational_skill_admitted":False})
     return out
 
+def cohort_denominator_audit(rows, *, expected_rows=EXPECTED_ORIGINAL_ROWS):
+    """Disclose overlapping event labels and estimator-level repeated source days.
+
+    This is a counting audit; do not reinterpret the archived 7,626 paired
+    model-event rows as 7,626 independent dates or episodes.
+    """
+    evaluate(rows, expected_rows=expected_rows)
+    observed=defaultdict(set)
+    event_days=set()
+    episode_keys=set()
+    per_ba=defaultdict(lambda:{"ledger_rows":0,"event_day_keys":set(),
+                               "physical_day_target_keys":set()})
+    for r in rows:
+        day=date.fromisoformat(r["utc_day"])
+        physical=(r["ba"],day,r["target"])
+        observed[physical].add(r["event"])
+        event_day=(r["ba"],day,r["target"],r["event"])
+        event_days.add(event_day)
+        episode_keys.add((r["ba"],r["target"],r["event"],day.year,r["episode_id"]))
+        stats=per_ba[r["ba"]]
+        stats["ledger_rows"]+=1
+        stats["event_day_keys"].add(event_day)
+        stats["physical_day_target_keys"].add(physical)
+    return {
+        "ledger_model_event_rows":len(rows),
+        "unique_physical_ba_day_target_keys":len(observed),
+        "unique_ba_day_target_event_keys":len(event_days),
+        "unique_sourced_event_ids_by_ba_year_target_event":len(episode_keys),
+        "physical_ba_day_target_keys_in_multiple_event_categories":sum(
+            len(v)>1 for v in observed.values()),
+        "ba_denominators":[{
+            "ba":ba,"model_event_rows":values["ledger_rows"],
+            "unique_physical_day_target_keys":len(values["physical_day_target_keys"]),
+            "unique_event_day_keys":len(values["event_day_keys"]),
+        } for ba,values in sorted(per_ba.items())],
+        "do_not_sum_event_strata_as_independent_physical_dates":True,
+        "blind_test":False,
+        "formal_independence_assumption_admitted":False,
+    }
+
 def run(csv_path,expected_sha,output):
     path=Path(csv_path)
     if not path.is_file():raise FileNotFoundError(path)
@@ -228,13 +268,15 @@ def run(csv_path,expected_sha,output):
     report=evaluate(data,require_both_estimators=True)
     influence=episode_influence(data,require_both_estimators=True)
     durations=duration_stratified_errors(data,require_both_estimators=True)
+    denominator_audit=cohort_denominator_audit(data)
     out=Path(output)
     if out.exists():raise FileExistsError("Refuse output overwrite")
     out.parent.mkdir(parents=True,exist_ok=True)
     out.write_text(json.dumps({"admission":"previously_inspected_original_daily_error_audit_only",
           "original_sha256":digest,"rows":len(data),"results":report,
           "episode_influence":influence,
-          "episode_duration_strata":durations},indent=2)+"\n")
+          "episode_duration_strata":durations,
+          "cohort_denominators":denominator_audit},indent=2)+"\n")
     return report
 
 def main():
