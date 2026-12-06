@@ -1,6 +1,7 @@
 """No simulated data promoted to empirical claims; synthetic contract tests."""
 import unittest
-from scripts.c2_e3_existing_retrospective_aggregate_audit import audit
+from pathlib import Path
+from scripts.c2_e3_existing_retrospective_aggregate_audit import audit,read,ANNUAL,PEAK,PERSIST
 
 def fixtures():
     ann=[];peak=[];event=[]
@@ -65,4 +66,22 @@ class TestAggregateEvidence(unittest.TestCase):
         self.assertAlmostEqual(row["delta_change_mw"],20)
         self.assertTrue(row["training_only_sensitivity"])
         self.assertFalse(row["test_years_independently_blind"])
+    def test_real_committed_srp_source_training_sign_reversal(self):
+        # Genuine frozen aggregate CSVs; not an invented day-level dataset.
+        root=Path(__file__).resolve().parents[1]
+        r=audit(read(root/ANNUAL),read(root/PEAK),read(root/PERSIST))
+        values={(v["ba"],v["estimator"]):v for v in r["source_flagged_training_sensitivity"]}
+        self.assertEqual(len(values),8)
+        ridge=values[("SRP","ridge")]
+        huber=values[("SRP","huber")]
+        self.assertAlmostEqual(ridge["original_training_delta_mae_mw"],15.178425,places=5)
+        self.assertAlmostEqual(ridge["source_flagged_training_exclusion_delta_mae_mw"],-85.054114,places=5)
+        self.assertTrue(ridge["direction_reversal"])
+        self.assertAlmostEqual(ridge["calendar_mae_change_mw"],-462.320525,places=5)
+        self.assertAlmostEqual(ridge["weather_mae_change_mw"],-562.553063,places=5)
+        self.assertAlmostEqual(ridge["delta_change_mw"],
+             ridge["weather_mae_change_mw"]-ridge["calendar_mae_change_mw"],places=4)
+        self.assertFalse(huber["direction_reversal"])
+        self.assertAlmostEqual(huber["delta_change_mw"],-1.419516,places=5)
+        self.assertFalse(r["outcome_underforecast_fraction_recomputed"])
 if __name__=="__main__":unittest.main()
