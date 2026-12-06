@@ -124,4 +124,26 @@ class TestOriginalEpisodeDay(unittest.TestCase):
         self.assertEqual(audit["physical_ba_day_target_keys_in_multiple_event_categories"],2)
         self.assertEqual(audit["unique_sourced_event_ids_by_ba_year_target_event"],2)
         self.assertFalse(audit["formal_independence_assumption_admitted"])
+    def test_original_negative_demand_retained_with_qa_counter(self):
+        rows=[row("2023-07-01"),row("2023-07-02")]
+        rows[0]["actual_demand_mw"]="-20"
+        rows[0]["source_flagged"]="True"
+        result=evaluate(rows,expected_rows=2)[0]
+        self.assertEqual(result["paired_days"],2)
+        self.assertEqual(result["nonpositive_observed_days"],1)
+        self.assertEqual(result["source_flagged_days"],1)
+        self.assertAlmostEqual(result["weather"]["mae_mw"],(100+20)/2)
+        duration=duration_stratified_errors(rows,expected_rows=2)[0]
+        self.assertEqual(duration["nonpositive_observed_days"],1)
+    def test_finite_negative_model_predictions_not_deleted(self):
+        rows=[row("2024-07-01",base=-4,weather=-9),row("2024-07-02")]
+        result=evaluate(rows,expected_rows=2)[0]
+        self.assertEqual(result["negative_calendar_prediction_days"],1)
+        self.assertEqual(result["negative_weather_prediction_days"],1)
+        self.assertEqual(result["paired_days"],2)
+    def test_nonfinite_predictions_still_rejected(self):
+        rows=[row("2024-07-01"),row("2024-07-02")]
+        rows[0]["weather_prediction_mw"]="nan"
+        with self.assertRaisesRegex(ValueError,"Nonfinite"):
+            evaluate(rows,expected_rows=2)
 if __name__=="__main__":unittest.main()
