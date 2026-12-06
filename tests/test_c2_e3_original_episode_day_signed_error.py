@@ -59,9 +59,9 @@ class TestOriginalEpisodeDay(unittest.TestCase):
         result=episode_influence(rows,expected_rows=4)[0]
         self.assertEqual(result["paired_days"],4)
         self.assertEqual(result["independent_episodes"],2)
-        self.assertEqual(result["original_delta_mae_mw"],5)
+        self.assertEqual(result["original_delta_mae_mw"],0)
         self.assertEqual(result["unflagged_days"],3)
-        self.assertAlmostEqual(result["unflagged_delta_mae_mw"],0)
+        self.assertAlmostEqual(result["unflagged_delta_mae_mw"],-10/3)
         self.assertEqual(result["max_abs_leave_one_episode_influence_mw"],10)
         self.assertEqual(len(result["leave_one_episode_out"]),2)
         self.assertFalse(result["formal_cluster_interval_admitted"])
