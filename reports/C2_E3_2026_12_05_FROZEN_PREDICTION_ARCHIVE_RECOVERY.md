@@ -82,3 +82,17 @@ The earlier E3 episode auditor incorrectly rejected all observations with `actua
 ## Model-prediction duplication across event labels
 
 The intake also validates that `(BA, UTC date, target, estimator)` has exactly one calendar-model forecast and one weather-model forecast, even if the same day appears in cold/warm/high-load persistent event subsets. Ridge and Huber predictions may legitimately differ from each other, but the prediction of *one fixed estimator* cannot depend on which retrospective event category is used to score it. This prevents accidental event-specific row remapping from manufacturing different predictions or inflating apparent evidence. A synthetic regression test covers the conflict and verifies that Ridge and Huber retain legitimate cross-estimator differences.
+
+## December 6 verification: exhaustive repository artifact-name inventory (recovery remains blocked)
+
+The GitHub REST Actions artifact listing was paged across **7 pages** (100 requested per page), covering **691 artifact metadata entries** on the `ys30/Climate-Grid-Stress-Prediction` repository at the time of this check. GitHub Releases returned **no releases**. The metadata-name inventory contained no artifact explicitly named for either frozen original ZIP basename, the 52,392-row full event-stratified prediction ledger, or the 7,626-pair original duration signed-error ledger. Thus neither archive has been positively located through these endpoints; this check **does not inspect the bytes of all 691 artifacts**, and cannot exclude mislabeled or externally stored copies.
+
+Nearby but **not substitutes** include GitHub Actions artifacts `15971795097` (E3 actual committed aggregate crosscheck; 2,769 bytes) and `15960144726` (SRP source-derived figure; 1,924 bytes), each a tiny downstream summary/figure artifact, not an authentic daily-prediction archive. E2 historical BA source material and unrelated E1/FERC material likewise cannot substitute for the model-specific E3 event-day ledger. No new date-level prediction rows were reconstructed or invented.
+
+**Exact recovery priority**:
+1. Search the original local/download directories and any prior exported ChatGPT or Codex working files for `C2_20261126_Persistent_Event_Duration_Signed_Error_Repro.zip` and `C2_Four_BA_20261126_EventStratified_Ridge_Huber_RealSource_Backtest.zip`. The original ZIPs are historically documented as local bundles, not observed available in GitHub Releases.
+2. Verify raw SHA-256 against the two frozen digests above, then use `scripts/c2_e3_original_prediction_archive_intake.py` for ZIP safety, CRC, file inventory and source schema assessment.
+3. Separately map the original exact calendar/weather paired predictions to the normalized 7,626-row contract. Confirm that these are within-estimator weather-vs-calendar *pairs*, not 7,626 statistically independent BA-days or 15,252 distinct observed physical events.
+4. Reconcile the previously reported SRP 142 observed-high-load days and the source-flagged training-only experiment with actual per-day and per-fold records. Refrain from asserting a newly reproduced 100% signed underforecast figure until the matching original row-level ledger is retrieved and verified.
+
+**Research status:** E3 real committed aggregate summaries can be audited and discussed; reconstructed day-level statistical inference, provenance-certified prediction skill and future grid-climate projections remain blocked by missing original ledgers and separate source/geography/forecast-vintage admission gates.
