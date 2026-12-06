@@ -27,7 +27,7 @@ python -m scripts.c2_e3_original_prediction_archive_intake \
   --out results/e3_recovery/persistent_original_inventory.json
 ```
 
-The CLI will fail closed if the exact archive basename is not frozen, if its bytes do not match the recorded SHA-256, if ZIP CRC fails, if archive members use unsafe paths or repeated names, or if an included CSV is malformed. The generated inventory includes each source CSV column schema, physical file hash and row count. A 7,626- or 52,392-row CSV is a **candidate**, not automatically the correct ledger; schemas and within-estimator paired keys require independent auditing.
+The CLI will fail closed if its bytes do not match **either frozen original SHA-256** (including for renamed copies), if ZIP CRC fails, if archive members use unsafe paths or repeated names, or if an included CSV is malformed. The generated inventory includes each source CSV column schema, physical file hash and row count. A 7,626- or 52,392-row CSV is a **candidate**, not automatically the correct ledger; schemas and within-estimator paired keys require independent auditing.
 
 Do **not** use `--allow-fixture` on the CLI. This flag exists only in the Python test helper to exercise synthetic ZIP fixtures without making a real-world claim. The CI that tests archive integrity is therefore **contract-only** until an original archived file is actually supplied and successfully verified.
 
@@ -121,3 +121,9 @@ python -m scripts.c2_e3_find_frozen_prediction_archives "C:\\Users\\YOUR_USER\\D
 ```
 
 An exact `sha256_match=true` is necessary for original byte-level recognition, **not sufficient for date-level predictive evidence admission**. After a match, pass the archived bytes through the pinned CRC/schema inventory tool and separately reconcile the exact real prediction records. The newly added local-search workflow tests synthetic ZIP fixtures only; it does not mean either original archive has been recovered.
+
+## December 6 intake interoperability fix: renamed original copies
+
+The local discovery helper can identify exact historical ZIP bytes despite a backup tool changing their basename. The downstream `scripts/c2_e3_original_prediction_archive_intake.py` verifier now follows the same **content-first** rule: an arbitrary filename is acceptable **only if the actual bytes hash to one of the two pre-registered original archive SHA-256 values**. A correctly named file with changed bytes remains rejected; a caller-provided digest cannot authorize an unknown archive. The output additionally records `frozen_original_archive` as the canonical manifest name. Hashing streams in 1-MiB chunks to avoid reading full archives into memory. ZIP member names containing NUL characters are explicitly rejected.
+
+This fixes a code-path contradiction between filename-independent discovery and name-dependent inspection. Regression tests exercise the handoff with synthetic archives by temporarily substituting *test-only* expected hashes. No real archive has been located or admitted by this code-only change.
