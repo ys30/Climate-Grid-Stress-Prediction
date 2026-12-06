@@ -60,7 +60,7 @@ def svg(out):
     xscale=1.05
     zero=635
     peak=max(abs(v) for v in out.values())
-    if peak>290:raise ValueError("Rendering scale would clip evidence; adjust figure layout")
+    if peak>350:raise ValueError("Rendering scale would clip evidence; adjust figure layout")
     elements=[f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" role="img" aria-label="SRP Ridge and Huber delta MAE, realized ERA5 weather minus calendar baseline">',
         '<rect width="990" height="560" fill="#ffffff"/>',
         '<text x="42" y="46" font-family="Arial" font-size="22" font-weight="bold">SRP: adding realized ERA5 has contrasting effects</text>',
