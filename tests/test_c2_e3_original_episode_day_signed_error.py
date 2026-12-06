@@ -1,5 +1,5 @@
 import unittest
-from scripts.c2_e3_original_episode_day_signed_error import evaluate,episode_influence
+from scripts.c2_e3_original_episode_day_signed_error import evaluate,episode_influence,duration_stratified_errors
 
 def row(day,est="huber",event="high_load",episode="ep",base=70,weather=80):
     return dict(ba="SRP",utc_day=day,target="peak",estimator=est,event=event,episode_id=episode,
@@ -70,4 +70,26 @@ class TestOriginalEpisodeDay(unittest.TestCase):
         result=episode_influence(data,expected_rows=2)[0]
         self.assertIsNone(result["max_abs_leave_one_episode_influence_mw"])
         self.assertEqual(result["leave_one_episode_out"],[])
+    def test_duration_groups_preserve_whole_episodes_and_day_weights(self):
+        rows=[]
+        for episode,start,n,base,weather in [
+                ("short",1,2,70,80),("medium",10,5,70,90),
+                ("long",20,8,70,70)]:
+            for day in range(start,start+n):
+                rows.append(row("2024-07-%02d"%day,episode=episode,
+                                base=base,weather=weather))
+        result=duration_stratified_errors(rows,expected_rows=15)
+        self.assertEqual({r["duration"] for r in result},{"2-3d","4-7d","8+d"})
+        values={r["duration"]:r for r in result}
+        self.assertEqual([values[k]["paired_days"] for k in ("2-3d","4-7d","8+d")],
+                         [2,5,8])
+        self.assertEqual(sum(r["independent_episodes"] for r in result),3)
+        self.assertEqual(values["2-3d"]["weather_underforecast_fraction"],1)
+        self.assertEqual(values["4-7d"]["weather_minus_calendar_mae_mw"],-20)
+        self.assertFalse(values["8+d"]["confidence_interval_admitted"])
+    def test_same_episode_id_other_year_is_distinct(self):
+        rows=[row("2023-07-01"),row("2023-07-02"),
+              row("2024-07-01"),row("2024-07-02")]
+        result=duration_stratified_errors(rows,expected_rows=4)[0]
+        self.assertEqual(result["independent_episodes"],2)
 if __name__=="__main__":unittest.main()
