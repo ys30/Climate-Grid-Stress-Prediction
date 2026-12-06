@@ -77,5 +77,5 @@ class TestArchiveIntake(unittest.TestCase):
                 verify(self.file)
     def test_nul_member_name_never_safe(self):
         from scripts.c2_e3_original_prediction_archive_intake import safe_member
-        self.assertFalse(safe_member("archive\\x00.csv"))
+        self.assertFalse(safe_member("archive"+chr(0)+".csv"))
 if __name__=="__main__":unittest.main()
