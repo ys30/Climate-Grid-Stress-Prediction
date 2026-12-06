@@ -1,0 +1,24 @@
+name: C2 E3 verified original archive member extraction tests
+on:
+  push:
+    paths:
+      - 'scripts/c2_e3_extract_verified_original_member.py'
+      - 'tests/test_c2_e3_extract_verified_original_member.py'
+      - '.github/workflows/c2-e3-verified-original-member-extraction.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verified-member-extraction-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Verify frozen SHA and unchanged original CSV export (synthetic ZIP only)
+        run: python -m unittest discover -s tests -p 'test_c2_e3_extract_verified_original_member.py' -v
+      - name: Provenance limitation
+        run: |
+          echo 'Tests use synthetic ZIPs. No original 52,392 prediction rows or 7,626 within-estimator event-day pairs have been recovered.' >> "$GITHUB_STEP_SUMMARY"
