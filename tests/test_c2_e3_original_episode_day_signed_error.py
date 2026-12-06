@@ -1,5 +1,5 @@
 import unittest
-from scripts.c2_e3_original_episode_day_signed_error import evaluate,episode_influence,duration_stratified_errors,cohort_denominator_audit
+from scripts.c2_e3_original_episode_day_signed_error import evaluate,episode_influence,duration_stratified_errors,cohort_denominator_audit,normalized_csv_provenance
 
 def row(day,est="huber",event="high_load",episode="ep",base=70,weather=80):
     return dict(ba="SRP",utc_day=day,target="peak",estimator=est,event=event,episode_id=episode,
@@ -160,4 +160,12 @@ class TestOriginalEpisodeDay(unittest.TestCase):
               row("2024-07-02",est="ridge",base=50,weather=40)]
         result=evaluate(rows,expected_rows=4,require_both_estimators=True)
         self.assertEqual(len(result),2)
+    def test_normalized_csv_digest_never_authenticates_original_archive(self):
+        p=normalized_csv_provenance("a"*64)
+        self.assertEqual(p["normalized_csv_sha256"],"a"*64)
+        self.assertEqual(p["admission"],
+                         "normalized_csv_descriptive_audit_only_unverified_source")
+        self.assertFalse(p["frozen_original_archive_sha256_verified"])
+        self.assertFalse(p["normalization_lineage_verified_against_original_archive"])
+        self.assertFalse(p["independent_source_admission"])
 if __name__=="__main__":unittest.main()
