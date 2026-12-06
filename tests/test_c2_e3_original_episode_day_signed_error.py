@@ -140,6 +140,34 @@ class TestOriginalEpisodeDay(unittest.TestCase):
         self.assertEqual(audit["physical_ba_day_target_keys_in_multiple_event_categories"],2)
         self.assertEqual(audit["unique_sourced_event_ids_by_ba_year_target_event"],2)
         self.assertFalse(audit["formal_independence_assumption_admitted"])
+    def test_same_ba_calendar_day_across_targets_not_independent_days(self):
+        rows=[]
+        for target in ("peak","p95","mean"):
+            for day in ("2024-07-01","2024-07-02"):
+                r=row(day,est="huber",event="high_load")
+                r["target"]=target
+                rows.append(r)
+        audit=cohort_denominator_audit(rows,expected_rows=6)
+        self.assertEqual(audit["ledger_model_event_rows"],6)
+        self.assertEqual(audit["unique_ba_utc_calendar_days"],2)
+        self.assertEqual(audit["unique_ba_utc_days_in_multiple_targets"],2)
+        self.assertEqual(audit["unique_physical_ba_day_target_keys"],6)
+        self.assertEqual(audit["ba_denominators"][0]["unique_utc_calendar_days"],2)
+    def test_estimators_events_and_targets_do_not_inflate_ba_calendar_days(self):
+        rows=[]
+        for target in ("peak","p95"):
+            for estimator in ("ridge","huber"):
+                for event in ("cold","high_load"):
+                    for day in ("2024-07-01","2024-07-02"):
+                        r=row(day,est=estimator,event=event)
+                        r["target"]=target
+                        rows.append(r)
+        audit=cohort_denominator_audit(rows,expected_rows=16)
+        self.assertEqual(audit["ledger_model_event_rows"],16)
+        self.assertEqual(audit["unique_ba_utc_calendar_days"],2)
+        self.assertEqual(audit["unique_physical_ba_day_target_keys"],4)
+        self.assertEqual(audit["unique_ba_day_target_event_keys"],8)
+        self.assertEqual(audit["event_day_keys_with_both_estimators"],8)
     def test_original_negative_demand_retained_with_qa_counter(self):
         rows=[row("2023-07-01"),row("2023-07-02")]
         rows[0]["actual_demand_mw"]="-20"
