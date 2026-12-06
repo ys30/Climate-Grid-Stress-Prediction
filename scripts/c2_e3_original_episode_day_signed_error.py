@@ -1,0 +1,117 @@
+"""C2 E3 paired episode-day signed-error re-audit from ORIGINAL recovered rows.
+
+Fail-closed provenance: require SHA-pinned external CSV and immutable expected count.
+No retrospective archive is silently simulated or downloaded. New per-day empirical
+figures must not be stated until the genuine 7,626-row original ledger is restored.
+"""
+import argparse
+import csv
+import hashlib
+import json
+import math
+from collections import defaultdict
+from datetime import date
+from pathlib import Path
+
+COLUMNS=("ba","utc_day","estimator","event","episode_id","actual_peak_mw",
+         "calendar_prediction_mw","weather_prediction_mw","source_flagged")
+BAS={"AZPS","BPAT","CISO","SRP"}
+ESTIMATORS={"ridge","huber"}
+EVENTS={"cold","warm","high_load"}
+EXPECTED_ORIGINAL_ROWS=7626
+
+def flag(value):
+    if value not in ("True","False","true","false","1","0"):
+        raise ValueError("Source flagged status must be explicit boolean")
+    return value.lower() in ("true","1")
+
+def evaluate(rows,*,expected_rows=EXPECTED_ORIGINAL_ROWS):
+    if len(rows)!=expected_rows:
+        raise ValueError(f"Wrong paired ledger row count: {len(rows)} != {expected_rows}")
+    by_group=defaultdict(list)
+    seen=set()
+    episodes=defaultdict(list)
+    for line,r in enumerate(rows,2):
+        try:
+            if not set(COLUMNS).issubset(r):
+                raise ValueError("Missing required paired-ledger columns")
+            ba,est,event=r["ba"],r["estimator"],r["event"]
+            if ba not in BAS or est not in ESTIMATORS or event not in EVENTS:
+                raise ValueError("Unregistered BA/estimator/event")
+            day=date.fromisoformat(r["utc_day"])
+            if day.year not in (2023,2024,2025):
+                raise ValueError("Outside inspected historical evaluation years")
+            episode=r["episode_id"]
+            if not episode:raise ValueError("Episode must be sourced, not inferred")
+            k=(ba,day,est,event)
+            if k in seen:raise ValueError("Duplicate same-estimator BA/day/event")
+            seen.add(k)
+            actual=float(r["actual_peak_mw"])
+            base=float(r["calendar_prediction_mw"])
+            weather=float(r["weather_prediction_mw"])
+            if not all(map(math.isfinite,(actual,base,weather))) or actual<=0 or min(base,weather)<0:
+                raise ValueError("Nonfinite / nonphysical source prediction")
+            source_flagged=flag(r["source_flagged"])
+            entry={"ba":ba,"day":day,"year":day.year,"estimator":est,"event":event,
+                   "episode":episode,"actual":actual,"base":base,"weather":weather,
+                   "source_flagged":source_flagged}
+            by_group[(ba,event,est)].append(entry)
+            episodes[(ba,event,est,day.year,episode)].append(day)
+        except (ValueError,TypeError,KeyError,OverflowError) as err:
+            raise ValueError(f"Original paired CSV row {line}: {err}") from err
+    # Each frozen episode must be a contiguous run >= 2 dates, and cannot
+    # share an episode identifier with a second discontinuous cluster.
+    for key,days in episodes.items():
+        ordered=sorted(days)
+        if len(ordered)<2 or len(set(ordered))!=len(ordered) or any(
+            (b-a).days!=1 for a,b in zip(ordered,ordered[1:])):
+            raise ValueError(f"Noncontiguous or singleton sourced episode: {key}")
+    reports=[]
+    for (ba,event,est),group in sorted(by_group.items()):
+        baseline=[r["base"]-r["actual"] for r in group]
+        challenger=[r["weather"]-r["actual"] for r in group]
+        def metrics(errors):
+            return {"mae_mw":sum(map(abs,errors))/len(errors),
+                "mean_signed_error_mw":sum(errors)/len(errors),
+                "underforecast_days":sum(e<0 for e in errors),
+                "underforecast_fraction":sum(e<0 for e in errors)/len(errors),
+                "mean_underforecast_magnitude_mw":(
+                    sum(-e for e in errors if e<0)/sum(e<0 for e in errors)
+                    if any(e<0 for e in errors) else 0)}
+        ekeys={(r["year"],r["episode"]) for r in group}
+        reports.append({"ba":ba,"event":event,"estimator":est,
+                        "paired_days":len(group),"episodes":len(ekeys),
+                        "source_flagged_days":sum(r["source_flagged"] for r in group),
+                        "calendar":metrics(baseline),"weather":metrics(challenger),
+                        "weather_minus_calendar_mae_mw":(
+                            metrics(challenger)["mae_mw"]-metrics(baseline)["mae_mw"]),
+                        "formal_confidence_interval_admitted":False,
+                        "blind_validation":False,"issued_weather_forecast_verified":False})
+    return reports
+
+def run(csv_path,expected_sha,output):
+    path=Path(csv_path)
+    if not path.is_file():raise FileNotFoundError(path)
+    digest=hashlib.sha256(path.read_bytes()).hexdigest()
+    if digest!=expected_sha:raise ValueError("Input original ledger SHA-256 mismatch")
+    with path.open(newline="",encoding="utf-8-sig") as f:
+        rd=csv.DictReader(f)
+        if not set(COLUMNS).issubset(rd.fieldnames or ()):
+            raise ValueError("Original ledger must be explicitly mapped to frozen schema")
+        data=list(rd)
+    report=evaluate(data)
+    out=Path(output)
+    if out.exists():raise FileExistsError("Refuse output overwrite")
+    out.parent.mkdir(parents=True,exist_ok=True)
+    out.write_text(json.dumps({"admission":"previously_inspected_original_daily_error_audit_only",
+          "original_sha256":digest,"rows":len(data),"results":report},indent=2)+"\n")
+    return report
+
+def main():
+    p=argparse.ArgumentParser()
+    p.add_argument("--csv",required=True)
+    p.add_argument("--sha256",required=True)
+    p.add_argument("--out",required=True)
+    a=p.parse_args()
+    print(json.dumps(run(a.csv,a.sha256,a.out),indent=2))
+if __name__=="__main__":main()
