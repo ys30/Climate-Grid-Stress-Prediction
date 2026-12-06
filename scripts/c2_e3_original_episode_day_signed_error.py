@@ -235,21 +235,28 @@ def duration_stratified_errors(rows, *, expected_rows=EXPECTED_ORIGINAL_ROWS,
     return out
 
 def cohort_denominator_audit(rows, *, expected_rows=EXPECTED_ORIGINAL_ROWS):
-    """Disclose overlapping event labels and estimator-level repeated source days.
+    """Disclose overlapping targets, events and estimator-level source days.
 
-    This is a counting audit; do not reinterpret the archived 7,626 paired
-    model-event rows as 7,626 independent dates or episodes.
+    BA x UTC date is the count of unique BA calendar days; BA x UTC date
+    x target is a *distinct outcome* count, not an independent physical-day
+    count. Neither equals a number of independent meteorological episodes.
     """
     evaluate(rows, expected_rows=expected_rows)
     observed=defaultdict(set)
+    ba_utc_days=set()
+    ba_utc_day_targets=defaultdict(set)
     event_days=set()
     estimators_by_event_day=defaultdict(set)
     episode_keys=set()
     per_ba=defaultdict(lambda:{"ledger_rows":0,"event_day_keys":set(),
+                               "utc_days":set(),
                                "physical_day_target_keys":set()})
     for r in rows:
         day=date.fromisoformat(r["utc_day"])
         physical=(r["ba"],day,r["target"])
+        ba_day=(r["ba"],day)
+        ba_utc_days.add(ba_day)
+        ba_utc_day_targets[ba_day].add(r["target"])
         observed[physical].add(r["event"])
         event_day=(r["ba"],day,r["target"],r["event"])
         event_days.add(event_day)
@@ -257,10 +264,14 @@ def cohort_denominator_audit(rows, *, expected_rows=EXPECTED_ORIGINAL_ROWS):
         episode_keys.add((r["ba"],r["target"],r["event"],day.year,r["episode_id"]))
         stats=per_ba[r["ba"]]
         stats["ledger_rows"]+=1
+        stats["utc_days"].add(day)
         stats["event_day_keys"].add(event_day)
         stats["physical_day_target_keys"].add(physical)
     return {
         "ledger_model_event_rows":len(rows),
+        "unique_ba_utc_calendar_days":len(ba_utc_days),
+        "unique_ba_utc_days_in_multiple_targets":sum(
+            len(targets)>1 for targets in ba_utc_day_targets.values()),
         "unique_physical_ba_day_target_keys":len(observed),
         "unique_ba_day_target_event_keys":len(event_days),
         "event_day_keys_with_both_estimators":sum(
@@ -274,6 +285,7 @@ def cohort_denominator_audit(rows, *, expected_rows=EXPECTED_ORIGINAL_ROWS):
             len(v)>1 for v in observed.values()),
         "ba_denominators":[{
             "ba":ba,"model_event_rows":values["ledger_rows"],
+            "unique_utc_calendar_days":len(values["utc_days"]),
             "unique_physical_day_target_keys":len(values["physical_day_target_keys"]),
             "unique_event_day_keys":len(values["event_day_keys"]),
         } for ba,values in sorted(per_ba.items())],
