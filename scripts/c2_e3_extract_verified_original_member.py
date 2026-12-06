@@ -26,9 +26,12 @@ def extract_verified_csv(archive, member, out):
     out.parent.mkdir(parents=True,exist_ok=True)
     digest=hashlib.sha256()
     n=0
+    created_out=False
+    created_provenance=False
     try:
         with zipfile.ZipFile(archive) as z:
             with z.open(member) as src, out.open("xb") as dst:
+                created_out=True
                 while True:
                     chunk=src.read(1024*1024)
                     if not chunk:
@@ -56,14 +59,15 @@ def extract_verified_csv(archive, member, out):
             "operational_skill_admitted":False,
         }
         with provenance.open("x",encoding="utf-8") as f:
+            created_provenance=True
             json.dump(result,f,indent=2)
             f.write("\n")
     except BaseException:
         # Remove only files created in this call; existing outputs are
         # protected by preflight and exclusive-create mode.
-        if out.exists():
+        if created_out and out.exists():
             out.unlink()
-        if provenance.exists():
+        if created_provenance and provenance.exists():
             provenance.unlink()
         raise
     return result
