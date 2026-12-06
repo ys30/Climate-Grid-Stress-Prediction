@@ -1,5 +1,5 @@
 import unittest
-from scripts.c2_e3_original_episode_day_signed_error import evaluate
+from scripts.c2_e3_original_episode_day_signed_error import evaluate,episode_influence
 
 def row(day,est="huber",event="high_load",episode="ep",base=70,weather=80):
     return dict(ba="SRP",utc_day=day,target="peak",estimator=est,event=event,episode_id=episode,
@@ -48,4 +48,26 @@ class TestOriginalEpisodeDay(unittest.TestCase):
         rows[3]["source_flagged"]="True"
         with self.assertRaisesRegex(ValueError,"episode/flag mismatch"):
             evaluate(rows,expected_rows=4,require_both_estimators=True)
+    def test_leave_one_episode_out_and_source_flag_sensitivity(self):
+        rows=[
+            row("2024-07-01",episode="a",base=80,weather=90),
+            row("2024-07-02",episode="a",base=80,weather=90),
+            row("2024-08-01",episode="b",base=80,weather=70),
+            row("2024-08-02",episode="b",base=80,weather=70),
+        ]
+        rows[2]["source_flagged"]="True"
+        result=episode_influence(rows,expected_rows=4)[0]
+        self.assertEqual(result["paired_days"],4)
+        self.assertEqual(result["independent_episodes"],2)
+        self.assertEqual(result["original_delta_mae_mw"],5)
+        self.assertEqual(result["unflagged_days"],3)
+        self.assertAlmostEqual(result["unflagged_delta_mae_mw"],0)
+        self.assertEqual(result["max_abs_leave_one_episode_influence_mw"],10)
+        self.assertEqual(len(result["leave_one_episode_out"]),2)
+        self.assertFalse(result["formal_cluster_interval_admitted"])
+    def test_one_episode_does_not_invent_leave_one_out(self):
+        data=[row("2024-07-01"),row("2024-07-02")]
+        result=episode_influence(data,expected_rows=2)[0]
+        self.assertIsNone(result["max_abs_leave_one_episode_influence_mw"])
+        self.assertEqual(result["leave_one_episode_out"],[])
 if __name__=="__main__":unittest.main()
