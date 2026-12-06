@@ -36,7 +36,7 @@ class TestOriginalEpisodeDay(unittest.TestCase):
               row("2024-07-01",est="ridge"),row("2024-07-02",est="ridge")]
         self.assertEqual(len(evaluate(rows,expected_rows=4,require_both_estimators=True)),2)
         rows[2]["actual_demand_mw"]="101"
-        with self.assertRaisesRegex(ValueError,"source target"):
+        with self.assertRaisesRegex(ValueError,"physical BA/date/target"):
             evaluate(rows,expected_rows=4,require_both_estimators=True)
     def test_missing_estimator_pair_is_rejected_for_real_ledger(self):
         with self.assertRaisesRegex(ValueError,"Missing Ridge/Huber"):
@@ -46,7 +46,7 @@ class TestOriginalEpisodeDay(unittest.TestCase):
         rows=[row("2024-07-01"),row("2024-07-02"),
               row("2024-07-01",est="ridge"),row("2024-07-02",est="ridge")]
         rows[3]["source_flagged"]="True"
-        with self.assertRaisesRegex(ValueError,"episode/flag mismatch"):
+        with self.assertRaisesRegex(ValueError,"physical BA/date/target"):
             evaluate(rows,expected_rows=4,require_both_estimators=True)
     def test_leave_one_episode_out_and_source_flag_sensitivity(self):
         rows=[
