@@ -39,4 +39,25 @@ class TestArchiveIntake(unittest.TestCase):
         sha=hashlib.sha256(self.file.read_bytes()).hexdigest()
         with self.assertRaisesRegex(ValueError,"Duplicate"):
             verify(self.file,expected_sha=sha,allow_fixture=True)
+    def test_oversized_expanded_size_fails_before_crc_decompression(self):
+        from unittest.mock import patch
+        with patch("scripts.c2_e3_original_prediction_archive_intake.MAX_ARCHIVE_EXPANDED_BYTES",10):
+            with self.assertRaisesRegex(ValueError,"total expanded"):
+                verify(self.file,expected_sha=self.sha,allow_fixture=True)
+    def test_windows_drive_path_is_rejected(self):
+        from scripts.c2_e3_original_prediction_archive_intake import safe_member
+        self.assertFalse(safe_member("C:/escape.csv"))
+        self.assertFalse(safe_member("C:\\\\escape.csv"))
+        self.assertFalse(safe_member("../escape.csv"))
+        self.assertFalse(safe_member("."))
+        self.assertTrue(safe_member("original/predictions.csv"))
+    def test_symbolic_link_rejected_before_csv_read(self):
+        info=zipfile.ZipInfo("link.csv")
+        info.create_system=3
+        info.external_attr=(0o120777<<16)
+        with zipfile.ZipFile(self.file,"w") as z:
+            z.writestr(info,"dest.csv")
+        sha=hashlib.sha256(self.file.read_bytes()).hexdigest()
+        with self.assertRaisesRegex(ValueError,"Symbolic-link"):
+            verify(self.file,expected_sha=sha,allow_fixture=True)
 if __name__=="__main__":unittest.main()
