@@ -102,3 +102,22 @@ Nearby but **not substitutes** include GitHub Actions artifacts `15971795097` (E
 The SHA-pinned archive intake was strengthened to inspect all ZIP member metadata **before** invoking `ZipFile.testzip()`, which decompresses every member. The preflight rejects: unsafe relative/absolute and Windows drive paths, repeated names, symbolic-link members, encrypted members, more than 3,000 members, individual declared expanded sizes over 500 MB, and total declared expanded size over 750 MB. Only after these preliminary guards pass does it run CRC validation and inspect CSV schemas. Limits are safety policy thresholds, **not claims about the historical archive**. Synthetic regression fixtures cover total-size rejection, symbolic links and Windows path traversal.
 
 The original archive's presence and SHA-256 remain unverified. An ingestion script passing synthetic safety tests does not reproduce any original signed-error, bias, weather feature or episode-duration result.
+
+## December 6: local original ZIP recovery search (content hash, not name)
+
+The repository now includes `scripts/c2_e3_find_frozen_prediction_archives.py` to search local directories without extracting or rewriting files. It calculates SHA-256 in streaming chunks for ZIP candidates; a *renamed* archive is still discoverable because the hash, rather than the filename, identifies either frozen original bundle. A ZIP with the historical basename but wrong bytes is clearly reported as **not verified**, never promoted. The search skips symlinks, has file-count and size limits and produces a machine-readable inventory.
+
+Example for a machine with saved artifacts (change paths as appropriate):
+
+```bash
+python -m scripts.c2_e3_find_frozen_prediction_archives ~/Downloads ~/Documents \\
+    --out results/e3_recovery/local_original_zip_search.json
+```
+
+On Windows PowerShell with Python installed, use explicit folder paths:
+
+```powershell
+python -m scripts.c2_e3_find_frozen_prediction_archives "C:\\Users\\YOUR_USER\\Downloads" "D:\\research" --out results/e3_recovery/local_original_zip_search.json
+```
+
+An exact `sha256_match=true` is necessary for original byte-level recognition, **not sufficient for date-level predictive evidence admission**. After a match, pass the archived bytes through the pinned CRC/schema inventory tool and separately reconcile the exact real prediction records. The newly added local-search workflow tests synthetic ZIP fixtures only; it does not mean either original archive has been recovered.
