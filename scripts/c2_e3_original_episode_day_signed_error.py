@@ -243,6 +243,7 @@ def cohort_denominator_audit(rows, *, expected_rows=EXPECTED_ORIGINAL_ROWS):
     evaluate(rows, expected_rows=expected_rows)
     observed=defaultdict(set)
     event_days=set()
+    estimators_by_event_day=defaultdict(set)
     episode_keys=set()
     per_ba=defaultdict(lambda:{"ledger_rows":0,"event_day_keys":set(),
                                "physical_day_target_keys":set()})
@@ -252,6 +253,7 @@ def cohort_denominator_audit(rows, *, expected_rows=EXPECTED_ORIGINAL_ROWS):
         observed[physical].add(r["event"])
         event_day=(r["ba"],day,r["target"],r["event"])
         event_days.add(event_day)
+        estimators_by_event_day[event_day].add(r["estimator"])
         episode_keys.add((r["ba"],r["target"],r["event"],day.year,r["episode_id"]))
         stats=per_ba[r["ba"]]
         stats["ledger_rows"]+=1
@@ -261,6 +263,12 @@ def cohort_denominator_audit(rows, *, expected_rows=EXPECTED_ORIGINAL_ROWS):
         "ledger_model_event_rows":len(rows),
         "unique_physical_ba_day_target_keys":len(observed),
         "unique_ba_day_target_event_keys":len(event_days),
+        "event_day_keys_with_both_estimators":sum(
+            models==ESTIMATORS for models in estimators_by_event_day.values()),
+        "event_day_keys_with_single_estimator":sum(
+            len(models)==1 for models in estimators_by_event_day.values()),
+        "within_estimator_calendar_weather_pairs":len(rows),
+        "ridge_huber_pairing_required_for_within_estimator_audit":False,
         "unique_sourced_event_ids_by_ba_year_target_event":len(episode_keys),
         "physical_ba_day_target_keys_in_multiple_event_categories":sum(
             len(v)>1 for v in observed.values()),
@@ -294,9 +302,12 @@ def run(csv_path,expected_sha,output):
         if not set(COLUMNS).issubset(rd.fieldnames or ()):
             raise ValueError("Original ledger must be explicitly mapped to frozen schema")
         data=list(rd)
-    report=evaluate(data,require_both_estimators=True)
-    influence=episode_influence(data,require_both_estimators=True)
-    durations=duration_stratified_errors(data,require_both_estimators=True)
+    # Historical 7,626 rows are WITHIN-estimator calendar/weather pairs;
+    # neither the frozen count nor source report proves Ridge/Huber completeness.
+    # Cross-estimator presence is reported in denominators, not required.
+    report=evaluate(data,require_both_estimators=False)
+    influence=episode_influence(data,require_both_estimators=False)
+    durations=duration_stratified_errors(data,require_both_estimators=False)
     denominator_audit=cohort_denominator_audit(data)
     out=Path(output)
     if out.exists():raise FileExistsError("Refuse output overwrite")
