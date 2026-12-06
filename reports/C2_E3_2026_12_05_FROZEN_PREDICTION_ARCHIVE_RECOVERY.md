@@ -43,3 +43,18 @@ Do **not** use `--allow-fixture` on the CLI. This flag exists only in the Python
 ## Blockers
 
 Historical negative-demand AZPS 2023 records and original SRP spike provenance, BA weather mask geography, truly issued and time-available weather forecasts, and an uninspected independent evaluation block remain unresolved. Recovery of the prior ZIP only resolves reproducibility of that **previously inspected** study; it does not unlock future SSP or calibrated PyPSA adequacy claims.
+
+## December 5 continuation: independent original episode-day signed-error re-audit entry point
+
+The `scripts/c2_e3_original_episode_day_signed_error.py` CLI now accepts an **explicitly mapped** original source prediction ledger with the following columns: `ba,utc_day,target,estimator,event,episode_id,actual_demand_mw,calendar_prediction_mw,weather_prediction_mw,source_flagged`. The `target` is explicitly one of `peak,p95,mean`; mixing targets or using 52,392 model-level predictions as if they were the 7,626 paired observations is disallowed. All original daily model predictions must be paired first and without dropping unmatched/flagged original dates without accounting for them.
+
+```bash
+python -m scripts.c2_e3_original_episode_day_signed_error \
+  --csv /path/to/recovered_original_7626_normalized_pairs.csv \
+  --sha256 EXACT_SHA256_OF_THIS_NORMALIZED_CSV \
+  --out results/e3_recovery/original_episode_day_signed_error.json
+```
+
+The script requires exactly **7,626** rows, an independently recorded CSV hash, and checks BA/year, target, estimator, explicit source flags, unique same-target/source-day/event keys, and contiguous source-defined episodes with at least two days. It computes signed error and underforecast statistics separately by BA × target × event × estimator. It does not bootstrap or infer source authenticity merely because a CSV digest was passed.
+
+**Important provenance distinction:** The `--sha256` argument binds *a specific normalized CSV* for reproducibility, but is not an independently registered original archive hash and does not prove that the mapping reflects the original archived model outputs. The frozen parent ZIP SHA verification, original-member SHA evidence, schema mapping review, raw denominator checks, and event-source verification must all happen before any re-computed rates are reported as empirical findings. This source ledger has **not yet been recovered** in this continuation.
