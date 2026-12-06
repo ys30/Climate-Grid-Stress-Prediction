@@ -169,7 +169,8 @@ def run(csv_path,expected_sha,output):
     if out.exists():raise FileExistsError("Refuse output overwrite")
     out.parent.mkdir(parents=True,exist_ok=True)
     out.write_text(json.dumps({"admission":"previously_inspected_original_daily_error_audit_only",
-          "original_sha256":digest,"rows":len(data),"results":report,\n          "episode_influence":influence},indent=2)+"\n")
+          "original_sha256":digest,"rows":len(data),"results":report,
+          "episode_influence":influence},indent=2)+"\n")
     return report
 
 def main():
