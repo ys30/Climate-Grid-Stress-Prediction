@@ -75,10 +75,34 @@ def audit(annual,peak,persist):
             raise ValueError("SRP persistent model arithmetic mismatch")
         event[key]=r
     if len(event)!=6:raise ValueError("Missing SRP event strata")
+    event_sample_keys={"cold":(95,31),"warm":(130,33),"high_load":(142,19)}
+    srp_event_contrasts=[]
     for evt in ("cold","warm","high_load"):
         a,b=event[(evt,"ridge")],event[(evt,"huber")]
         if any(a[x]!=b[x] for x in ("pooled_persistent_days","episodes")):
             raise ValueError("Persistent event paired denominators differ")
+        day_count,episode_count=event_sample_keys[evt]
+        if (int(a["pooled_persistent_days"]),int(a["episodes"]))!=(day_count,episode_count):
+            raise ValueError("Original SRP persistent "+evt+" denominator changed")
+        for estimator,row in (("ridge",a),("huber",b)):
+            point=number(row,"weather_minus_calendar_MAE_MW")
+            lower=number(row,"exploratory_weekblock_2p5")
+            upper=number(row,"exploratory_weekblock_97p5")
+            if lower>upper:
+                raise ValueError("Inverted exploratory weekblock percentile ordering")
+            srp_event_contrasts.append({
+                "event":evt,"estimator":estimator,
+                "selected_event_days":day_count,
+                "source_episodes":episode_count,
+                "calendar_mae_mw":number(row,"calendar_MAE_MW"),
+                "realized_weather_mae_mw":number(row,"observed_weather_MAE_MW"),
+                "weather_minus_calendar_mae_mw":point,
+                "exploratory_weekblock_percentile_2p5":lower,
+                "exploratory_weekblock_percentile_97p5":upper,
+                "is_valid_formal_confidence_interval":False,
+                "conditional_on_retrospective_event_selection":True,
+                "issued_forecast_skill":False,
+            })
     source_training_sensitivity=[]
     for ba in sorted(BAS):
         for estimator in ("ridge","huber"):
@@ -128,6 +152,7 @@ def audit(annual,peak,persist):
         "srp_persistent_high_load_episodes":19,
         "srp_persistent_high_load_ridge_delta_mw":number(high,"weather_minus_calendar_MAE_MW"),
         "srp_persistent_high_load_huber_delta_mw":number(highh,"weather_minus_calendar_MAE_MW"),
+        "srp_persistent_event_contrasts":srp_event_contrasts,
         "source_flagged_training_sensitivity":source_training_sensitivity,
         "outcome_underforecast_fraction_recomputed":False,
         "note":"Signed underforecast fraction requires date-level paired predictions; not present in these three aggregate CSVs.",
