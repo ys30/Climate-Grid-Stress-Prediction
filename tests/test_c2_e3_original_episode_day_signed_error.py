@@ -38,6 +38,22 @@ class TestOriginalEpisodeDay(unittest.TestCase):
         rows[2]["actual_demand_mw"]="101"
         with self.assertRaisesRegex(ValueError,"physical BA/date/target"):
             evaluate(rows,expected_rows=4,require_both_estimators=True)
+    def test_within_estimator_pairs_do_not_require_other_estimator(self):
+        rows=[row("2024-07-01"),row("2024-07-02")]
+        result=evaluate(rows,expected_rows=2,require_both_estimators=False)
+        self.assertEqual(result[0]["paired_days"],2)
+        denominators=cohort_denominator_audit(rows,expected_rows=2)
+        self.assertEqual(denominators["within_estimator_calendar_weather_pairs"],2)
+        self.assertEqual(denominators["event_day_keys_with_single_estimator"],2)
+        self.assertEqual(denominators["event_day_keys_with_both_estimators"],0)
+        self.assertFalse(denominators["ridge_huber_pairing_required_for_within_estimator_audit"])
+    def test_optional_ridge_huber_completeness_reports_both(self):
+        rows=[row("2024-07-01"),row("2024-07-02"),
+              row("2024-07-01",est="ridge"),row("2024-07-02",est="ridge")]
+        denominators=cohort_denominator_audit(rows,expected_rows=4)
+        self.assertEqual(denominators["event_day_keys_with_both_estimators"],2)
+        self.assertEqual(denominators["event_day_keys_with_single_estimator"],0)
+        evaluate(rows,expected_rows=4,require_both_estimators=True)
     def test_missing_estimator_pair_is_rejected_for_real_ledger(self):
         with self.assertRaisesRegex(ValueError,"Missing Ridge/Huber"):
             evaluate([row("2024-07-01"),row("2024-07-02")],
