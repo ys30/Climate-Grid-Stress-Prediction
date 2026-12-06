@@ -104,6 +104,55 @@ def evaluate(rows,*,expected_rows=EXPECTED_ORIGINAL_ROWS, require_both_estimator
                         "blind_validation":False,"issued_weather_forecast_verified":False})
     return reports
 
+def episode_influence(rows, *, expected_rows=EXPECTED_ORIGINAL_ROWS,
+                      require_both_estimators=False):
+    """Descriptive leave-one-episode-out MAE influence, not a CI or model refit.
+
+    An episode is keyed by BA, year, target, event, estimator and sourced
+    episode_id. This function inherits the strict input checks in evaluate().
+    """
+    evaluate(rows, expected_rows=expected_rows,
+             require_both_estimators=require_both_estimators)
+    groups=defaultdict(list)
+    for r in rows:
+        day=date.fromisoformat(r["utc_day"])
+        group=(r["ba"],r["target"],r["event"],r["estimator"])
+        episode=(day.year,r["episode_id"])
+        actual=float(r["actual_demand_mw"])
+        base=float(r["calendar_prediction_mw"])
+        weather=float(r["weather_prediction_mw"])
+        groups[group].append({
+            "episode":episode,"delta_day_abs_error":abs(weather-actual)-abs(base-actual),
+            "flagged":flag(r["source_flagged"])})
+    results=[]
+    for (ba,target,event,estimator),items in sorted(groups.items()):
+        by_episode=defaultdict(list)
+        for item in items:
+            by_episode[item["episode"]].append(item["delta_day_abs_error"])
+        n=len(items)
+        total=sum(i["delta_day_abs_error"] for i in items)
+        full=total/n
+        leave=[]
+        for key,values in sorted(by_episode.items()):
+            if len(values)==n:
+                raise ValueError("Single episode group cannot support leave-one-episode-out")
+            delta=(total-sum(values))/(n-len(values))
+            leave.append({"year":key[0],"episode_id":key[1],"excluded_days":len(values),
+                          "remaining_delta_mae_mw":delta,
+                          "influence_mw":delta-full})
+        unflagged=[i["delta_day_abs_error"] for i in items if not i["flagged"]]
+        results.append({
+            "ba":ba,"target":target,"event":event,"estimator":estimator,
+            "paired_days":n,"independent_episodes":len(by_episode),
+            "original_delta_mae_mw":full,
+            "unflagged_days":len(unflagged),
+            "unflagged_delta_mae_mw":sum(unflagged)/len(unflagged) if unflagged else None,
+            "max_abs_leave_one_episode_influence_mw":max(abs(i["influence_mw"]) for i in leave),
+            "leave_one_episode_out":leave,
+            "descriptive_only":True,"blind_validation":False,
+            "formal_cluster_interval_admitted":False})
+    return results
+
 def run(csv_path,expected_sha,output):
     path=Path(csv_path)
     if not path.is_file():raise FileNotFoundError(path)
@@ -115,11 +164,12 @@ def run(csv_path,expected_sha,output):
             raise ValueError("Original ledger must be explicitly mapped to frozen schema")
         data=list(rd)
     report=evaluate(data,require_both_estimators=True)
+    influence=episode_influence(data,require_both_estimators=True)
     out=Path(output)
     if out.exists():raise FileExistsError("Refuse output overwrite")
     out.parent.mkdir(parents=True,exist_ok=True)
     out.write_text(json.dumps({"admission":"previously_inspected_original_daily_error_audit_only",
-          "original_sha256":digest,"rows":len(data),"results":report},indent=2)+"\n")
+          "original_sha256":digest,"rows":len(data),"results":report,\n          "episode_influence":influence},indent=2)+"\n")
     return report
 
 def main():
