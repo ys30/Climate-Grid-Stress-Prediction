@@ -19,6 +19,7 @@ def fixtures():
                 peak.append(dict(ba=ba,training_variant=variant,estimator=estimator,
                         calendar_peak_MAE_MW="100",weather_peak_MAE_MW="90",
                         weather_minus_calendar_MAE_MW="-10",
+                        weather_wins_of_3="3",
                         blind_validation="False",weather_mask_approved="False"))
     for event_name,n,episodes in (("cold",95,31),("warm",130,33),("high_load",142,19)):
         for estimator in ("ridge","huber"):
@@ -85,6 +86,11 @@ class TestAggregateEvidence(unittest.TestCase):
              ridge["weather_mae_change_mw"]-ridge["calendar_mae_change_mw"],places=4)
         self.assertFalse(huber["direction_reversal"])
         self.assertAlmostEqual(huber["delta_change_mw"],-1.419516,places=5)
+        self.assertEqual(ridge["weather_winning_held_years_original"],1)
+        self.assertEqual(ridge["weather_winning_held_years_training_sensitivity"],3)
+        self.assertEqual(ridge["weather_winning_held_years_change"],2)
+        self.assertEqual(huber["weather_winning_held_years_change"],0)
+        self.assertFalse(ridge["individual_year_MAE_values_available_in_source"])
         self.assertFalse(r["outcome_underforecast_fraction_recomputed"])
     def test_original_srp_event_denominators_and_intervals(self):
         root=Path(__file__).resolve().parents[1]
@@ -100,6 +106,10 @@ class TestAggregateEvidence(unittest.TestCase):
             self.assertTrue(row["conditional_on_retrospective_event_selection"])
         self.assertAlmostEqual(groups[("warm","ridge")]["weather_minus_calendar_mae_mw"],294.857414,places=5)
         self.assertAlmostEqual(groups[("warm","huber")]["weather_minus_calendar_mae_mw"],-266.567003,places=5)
+    def test_reject_non_integer_three_year_win_count(self):
+        a,b,c=fixtures()
+        b[0]["weather_wins_of_3"]="2.5"
+        with self.assertRaisesRegex(ValueError,"weather win count"):audit(a,b,c)
     def test_detects_event_denominator_mutation(self):
         a,b,c=fixtures()
         c[0]["pooled_persistent_days"]="94"
