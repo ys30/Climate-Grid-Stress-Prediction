@@ -20,7 +20,7 @@ class TestArchiveIntake(unittest.TestCase):
         self.assertFalse(r["all_52392_predictions_independently_verified"])
         self.assertIn("synthetic_fixture",r["status"])
     def test_unpinned_archive_is_rejected(self):
-        with self.assertRaisesRegex(ValueError,"not in frozen"):verify(self.file)
+        with self.assertRaisesRegex(ValueError,"Frozen archive SHA-256 mismatch"):verify(self.file)
     def test_tampering_rejected(self):
         with self.assertRaisesRegex(ValueError,"SHA-256"):
             verify(self.file,expected_sha="0"*64,allow_fixture=True)
@@ -60,4 +60,22 @@ class TestArchiveIntake(unittest.TestCase):
         sha=hashlib.sha256(self.file.read_bytes()).hexdigest()
         with self.assertRaisesRegex(ValueError,"Symbolic-link"):
             verify(self.file,expected_sha=sha,allow_fixture=True)
+    def test_renamed_original_bytes_accepted_only_against_frozen_hash(self):
+        from unittest.mock import patch
+        with patch("scripts.c2_e3_original_prediction_archive_intake.EXPECTED",
+                   {"actual_original_archive.zip":self.sha}):
+            r=verify(self.file)
+            self.assertEqual(r["frozen_original_archive"],"actual_original_archive.zip")
+            self.assertEqual(r["status"],"original_archive_integrity_verified_inventory_only")
+            with self.assertRaisesRegex(ValueError,"Supplied digest conflicts"):
+                verify(self.file,expected_sha="f"*64)
+    def test_correct_original_name_with_wrong_bytes_not_admitted(self):
+        from unittest.mock import patch
+        with patch("scripts.c2_e3_original_prediction_archive_intake.EXPECTED",
+                   {"fixture.zip":"0"*64}):
+            with self.assertRaisesRegex(ValueError,"Frozen archive SHA-256 mismatch"):
+                verify(self.file)
+    def test_nul_member_name_never_safe(self):
+        from scripts.c2_e3_original_prediction_archive_intake import safe_member
+        self.assertFalse(safe_member("archive\\x00.csv"))
 if __name__=="__main__":unittest.main()
