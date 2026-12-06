@@ -34,6 +34,7 @@ def evaluate(rows,*,expected_rows=EXPECTED_ORIGINAL_ROWS, require_both_estimator
     episodes=defaultdict(list)
     same_target_observations={}
     physical_day_observations={}
+    physical_model_predictions={}
     estimator_membership=defaultdict(set)
     for line,r in enumerate(rows,2):
         try:
@@ -69,6 +70,14 @@ def evaluate(rows,*,expected_rows=EXPECTED_ORIGINAL_ROWS, require_both_estimator
                     physical_day_observations[physical] != physical_fingerprint):
                 raise ValueError("Same physical BA/date/target has conflicting actual or source flag")
             physical_day_observations[physical]=physical_fingerprint
+            # Different event labels are overlapping slices of the SAME
+            # already fitted model predictions, never independent forecasts.
+            model_key=(ba,day,target,est)
+            model_predictions=(base,weather)
+            if (model_key in physical_model_predictions and
+                    physical_model_predictions[model_key] != model_predictions):
+                raise ValueError("Same BA/date/target/estimator has conflicting calendar/weather predictions across event labels")
+            physical_model_predictions[model_key]=model_predictions
             # Compare Ridge/Huber only on identical source targets/events.
             shared=(ba,day,target,event)
             fingerprint=(actual,episode,source_flagged)
