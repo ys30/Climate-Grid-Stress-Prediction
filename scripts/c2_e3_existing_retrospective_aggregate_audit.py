@@ -50,6 +50,10 @@ def audit(annual,peak,persist):
         if r["blind_validation"].lower()!="false" or r["weather_mask_approved"].lower()!="false":
             raise ValueError("Invalid archived model claim")
         d=number(r,"weather_minus_calendar_MAE_MW")
+        # Source provides a three-year win COUNT, not per-year MAE deltas.
+        wins_raw=r["weather_wins_of_3"]
+        if wins_raw not in ("0","1","2","3"):
+            raise ValueError("Invalid held-year weather win count")
         if abs(d-(number(r,"weather_peak_MAE_MW")-number(r,"calendar_peak_MAE_MW")))>0.00001:
             raise ValueError("Immutable peak MAE identity mismatch")
         peakrows[key]=r
@@ -130,6 +134,11 @@ def audit(annual,peak,persist):
                 "source_flagged_training_exclusion_delta_mae_mw":d_filtered,
                 "delta_change_mw":d_filtered-d_original,
                 "direction_reversal":d_original*d_filtered<0,
+                "weather_winning_held_years_original":int(original["weather_wins_of_3"]),
+                "weather_winning_held_years_training_sensitivity":int(filtered["weather_wins_of_3"]),
+                "weather_winning_held_years_change":(
+                    int(filtered["weather_wins_of_3"])-int(original["weather_wins_of_3"])),
+                "individual_year_MAE_values_available_in_source":False,
                 "training_only_sensitivity":True,
                 "test_years_independently_blind":False,
             })
