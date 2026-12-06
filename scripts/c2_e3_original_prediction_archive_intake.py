@@ -31,7 +31,7 @@ MAX_ZIP_MEMBERS = 3000
 def safe_member(name):
     path=PurePosixPath(name.replace("\\","/"))
     if (not name or not path.parts or name.startswith(("/", "\\\\")) or
-            ":" in path.parts[0] or "\\x00" in name or
+            ":" in path.parts[0] or chr(0) in name or
             path.is_absolute() or ".." in path.parts or
             not path.parts or path.parts[0] in (".","")):
         return False
@@ -41,15 +41,26 @@ def verify(archive, *, expected_sha=None, allow_fixture=False):
     archive=Path(archive)
     if not archive.is_file(): raise FileNotFoundError(archive)
     pinned=EXPECTED.get(archive.name)
+    # Read in bounded chunks instead of loading an unknown local ZIP into RAM.
+    digest_obj=hashlib.sha256()
+    with archive.open("rb") as stream:
+        for chunk in iter(lambda:stream.read(1024*1024),b""):
+            digest_obj.update(chunk)
+    digest=digest_obj.hexdigest()
     if not allow_fixture:
-        if pinned is None:
-            raise ValueError("Archive filename not in frozen original reproduction manifest")
-        if expected_sha is not None and expected_sha != pinned:
+        # A genuine original archive may have been renamed by a backup tool.
+        # Content identity is authoritative; neither a matching filename
+        # nor a caller-supplied digest is allowed to bypass frozen hashes.
+        frozen_digest_set=set(EXPECTED.values())
+        if digest not in frozen_digest_set:
+            raise ValueError("Frozen archive SHA-256 mismatch; no original digest matched")
+        if pinned is not None and digest!=pinned:
+            raise ValueError("Frozen archive SHA-256 mismatch for original basename")
+        if expected_sha is not None and expected_sha!=digest:
             raise ValueError("Supplied digest conflicts with frozen reproduction manifest")
-        expected_sha=pinned
+        expected_sha=digest
     if not isinstance(expected_sha,str) or len(expected_sha)!=64:
         raise ValueError("Pinned SHA-256 required")
-    digest=hashlib.sha256(archive.read_bytes()).hexdigest()
     if digest!=expected_sha: raise ValueError("Frozen archive SHA-256 mismatch")
     files=[]; candidates=[]
     with zipfile.ZipFile(archive) as z:
@@ -107,6 +118,9 @@ def verify(archive, *, expected_sha=None, allow_fixture=False):
                                    "rows":count,"columns":head,
                                    "matches_known_ledger_row_count":count in TARGET_ROWS})
     return {"archive_name":archive.name,"sha256":digest,
+            "frozen_original_archive":(
+                next((name for name,sha in EXPECTED.items() if sha==digest),None)
+                if not allow_fixture else None),
             "status":"original_archive_integrity_verified_inventory_only" if not allow_fixture else "synthetic_fixture_inventory_only",
             "crc_all_members_verified":True,"zip_entries":len(files),
             "members":files,"csv_candidates":candidates,
