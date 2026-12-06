@@ -31,4 +31,21 @@ class TestOriginalEpisodeDay(unittest.TestCase):
         a=row("2024-07-01");a["source_flagged"]=""
         with self.assertRaisesRegex(ValueError,"explicit boolean"):
             evaluate([a,row("2024-07-02")],expected_rows=2)
+    def test_ridge_huber_shared_observation_must_agree(self):
+        rows=[row("2024-07-01"),row("2024-07-02"),
+              row("2024-07-01",est="ridge"),row("2024-07-02",est="ridge")]
+        self.assertEqual(len(evaluate(rows,expected_rows=4,require_both_estimators=True)),2)
+        rows[2]["actual_demand_mw"]="101"
+        with self.assertRaisesRegex(ValueError,"source target"):
+            evaluate(rows,expected_rows=4,require_both_estimators=True)
+    def test_missing_estimator_pair_is_rejected_for_real_ledger(self):
+        with self.assertRaisesRegex(ValueError,"Missing Ridge/Huber"):
+            evaluate([row("2024-07-01"),row("2024-07-02")],
+                     expected_rows=2,require_both_estimators=True)
+    def test_cross_estimator_source_flag_mismatch_rejected(self):
+        rows=[row("2024-07-01"),row("2024-07-02"),
+              row("2024-07-01",est="ridge"),row("2024-07-02",est="ridge")]
+        rows[3]["source_flagged"]="True"
+        with self.assertRaisesRegex(ValueError,"episode/flag mismatch"):
+            evaluate(rows,expected_rows=4,require_both_estimators=True)
 if __name__=="__main__":unittest.main()
