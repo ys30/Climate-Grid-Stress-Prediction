@@ -17,7 +17,8 @@ COLUMNS=("ba","utc_day","target","estimator","event","episode_id","actual_demand
          "calendar_prediction_mw","weather_prediction_mw","source_flagged")
 BAS={"AZPS","BPAT","CISO","SRP"}
 ESTIMATORS={"ridge","huber"}
-EVENTS={"cold","warm","high_load"}\nTARGETS={"peak","p95","mean"}
+EVENTS={"cold","warm","high_load"}
+TARGETS={"peak","p95","mean"}
 EXPECTED_ORIGINAL_ROWS=7626
 
 def flag(value):
