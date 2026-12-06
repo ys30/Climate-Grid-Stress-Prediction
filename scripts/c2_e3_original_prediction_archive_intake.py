@@ -25,10 +25,15 @@ EXPECTED = {
 TARGET_ROWS = (52392, 7626)
 MAX_CSV_BYTES = 100_000_000
 MAX_ENTRY_BYTES = 500_000_000
+MAX_ARCHIVE_EXPANDED_BYTES = 750_000_000
+MAX_ZIP_MEMBERS = 3000
 
 def safe_member(name):
     path=PurePosixPath(name.replace("\\","/"))
-    if path.is_absolute() or ".." in path.parts or not path.parts or path.parts[0] in (".",""):
+    if (not name or name.startswith(("/", "\\\\")) or
+            ":" in path.parts[0] or "\\x00" in name or
+            path.is_absolute() or ".." in path.parts or
+            not path.parts or path.parts[0] in (".","")):
         return False
     return True
 
@@ -49,8 +54,32 @@ def verify(archive, *, expected_sha=None, allow_fixture=False):
     files=[]; candidates=[]
     with zipfile.ZipFile(archive) as z:
         infos=z.infolist()
-        if not infos or z.testzip() is not None:
-            raise ValueError("CRC failure or empty source archive")
+        if not infos:
+            raise ValueError("Empty source archive")
+        if len(infos)>MAX_ZIP_MEMBERS:
+            raise ValueError("Too many source archive members")
+        # Reject oversized, unsafe or symlink entries BEFORE CRC decompression.
+        # testzip() inflates every member, so doing it first allows ZIP bombs.
+        total_bytes=0
+        seen=set()
+        for info in infos:
+            if not safe_member(info.filename):
+                raise ValueError("Unsafe archive member name: "+info.filename)
+            if info.filename in seen:
+                raise ValueError("Duplicate ZIP member: "+info.filename)
+            seen.add(info.filename)
+            if info.file_size>MAX_ENTRY_BYTES:
+                raise ValueError("Excessive archive member size")
+            total_bytes+=info.file_size
+            if total_bytes>MAX_ARCHIVE_EXPANDED_BYTES:
+                raise ValueError("Excessive total expanded archive size")
+            unix_mode=(info.external_attr>>16)
+            if (unix_mode & 0o170000)==0o120000:
+                raise ValueError("Symbolic-link ZIP entry is not permitted")
+            if info.flag_bits & 1:
+                raise ValueError("Encrypted ZIP entry is not permitted")
+        if z.testzip() is not None:
+            raise ValueError("CRC failure in original source archive")
         seen=set()
         for info in infos:
             name=info.filename
