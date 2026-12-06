@@ -1,8 +1,9 @@
 """C2 E3 paired episode-day signed-error re-audit from ORIGINAL recovered rows.
 
-Fail-closed provenance: require SHA-pinned external CSV and immutable expected count.
-No retrospective archive is silently simulated or downloaded. New per-day empirical
-figures must not be stated until the genuine 7,626-row original ledger is restored.
+Fail-closed provenance: require digest-pinned normalized CSV and expected row
+count. The digest identifies only the supplied normalized CSV, not an original
+source ZIP or its lineage. This scorer does not authenticate frozen original
+archive bytes. No original daily empirical claims until independent recovery.
 """
 import argparse
 import csv
@@ -290,8 +291,15 @@ def run(csv_path,expected_sha,output):
     out=Path(output)
     if out.exists():raise FileExistsError("Refuse output overwrite")
     out.parent.mkdir(parents=True,exist_ok=True)
-    out.write_text(json.dumps({"admission":"previously_inspected_original_daily_error_audit_only",
-          "original_sha256":digest,"rows":len(data),"results":report,
+    # A user-provided normalized CSV digest only checks local file identity.
+    # It does NOT establish that original archive bytes were recovered, nor
+    # that the normalized rows are mapped faithfully from that archive.
+    out.write_text(json.dumps({"admission":"normalized_csv_descriptive_audit_only_unverified_source",
+          "normalized_csv_sha256":digest,
+          "frozen_original_archive_sha256_verified":False,
+          "normalization_lineage_verified_against_original_archive":False,
+          "independent_source_admission":False,
+          "rows":len(data),"results":report,
           "episode_influence":influence,
           "episode_duration_strata":durations,
           "cohort_denominators":denominator_audit},indent=2)+"\n")
