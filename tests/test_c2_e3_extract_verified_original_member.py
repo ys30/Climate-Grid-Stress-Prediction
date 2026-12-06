@@ -6,7 +6,7 @@ import unittest
 import zipfile
 from pathlib import Path
 from unittest.mock import patch
-from scripts.c2_e3_extract_verified_original_member import extract_verified_csv
+from scripts.c2_e3_extract_verified_original_member import extract_verified_csv,verify_exported_csv
 
 class TestExtractVerifiedOriginalMember(unittest.TestCase):
     def setUp(self):
@@ -36,6 +36,29 @@ class TestExtractVerifiedOriginalMember(unittest.TestCase):
         report=json.loads((self.root/"source.csv.source.json").read_text())
         self.assertEqual(report["source_member"],"original/data.csv")
         self.assertFalse(report["daily_predictive_statistics_independently_recomputed"])
+
+    def test_exported_csv_reverified_against_original_zip(self):
+        extract_verified_csv(self.archive,"original/data.csv",self.output)
+        result=verify_exported_csv(self.archive,self.output)
+        self.assertEqual(result["status"],"frozen_original_zip_export_reverified")
+        self.assertEqual(result["extracted_csv_sha256"],hashlib.sha256(self.csv).hexdigest())
+        self.assertFalse(result["original_to_normalized_schema_mapping_verified"])
+
+    def test_modified_exported_csv_fails_reverification(self):
+        extract_verified_csv(self.archive,"original/data.csv",self.output)
+        with self.output.open("ab") as f:
+            f.write(b"unauthorized edit")
+        with self.assertRaisesRegex(ValueError,"differs from frozen ZIP"):
+            verify_exported_csv(self.archive,self.output)
+
+    def test_modified_source_manifest_fails_reverification(self):
+        extract_verified_csv(self.archive,"original/data.csv",self.output)
+        path=self.root/"source.csv.source.json"
+        metadata=json.loads(path.read_text())
+        metadata["source_csv_rows"]=999
+        path.write_text(json.dumps(metadata))
+        with self.assertRaisesRegex(ValueError,"differs from frozen ZIP"):
+            verify_exported_csv(self.archive,self.output)
 
     def test_non_csv_or_unknown_member_fails_before_output(self):
         with self.assertRaisesRegex(ValueError,"not a verified source CSV"):
