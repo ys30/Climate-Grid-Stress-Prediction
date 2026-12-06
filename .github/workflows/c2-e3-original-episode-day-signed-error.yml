@@ -1,0 +1,24 @@
+name: C2 E3 strict original episode-day signed error contracts
+on:
+  push:
+    paths:
+      - 'scripts/c2_e3_original_episode_day_signed_error.py'
+      - 'tests/test_c2_e3_original_episode_day_signed_error.py'
+      - '.github/workflows/c2-e3-original-episode-day-signed-error.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  immutable-original-ledger-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Test paired daily signed errors and frozen original admission
+        run: python -m unittest discover -s tests -p 'test_c2_e3_original_episode_day_signed_error.py' -v
+      - name: State original source recovery requirement
+        run: |
+          echo 'Only synthetic unit-test inputs were evaluated in this workflow. The original frozen 7,626-pair ledger is NOT in the repository and no new SRP underforecast fraction is empirically validated by this CI.' >> "$GITHUB_STEP_SUMMARY"
