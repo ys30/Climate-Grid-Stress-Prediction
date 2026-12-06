@@ -61,6 +61,25 @@ The [successful original-source aggregate crosscheck workflow #47571046703](http
 
 **Figure 1 (source-derived and non-causal).** Weather-augmented minus calendar-only MAE (MW) for the same estimator, displaying Ridge and Huber separately for the original SRP daily peak results and three historical persistent-event subsets: cold, warm and observed high load. Negative values indicate lower absolute error with *realized* candidate ERA5. The annual bar uses the arithmetic mean of 2023, 2024 and 2025 held-year peak MAEs; the persistent-event bars use distinct selected episode/date cohorts. **Annual and event-subset bars are not common-denominator estimates and must not be interpreted as an interaction estimate or a controlled experiment.** The plot is reproducible from the two original committed source-only CSVs by `python -m scripts.c2_e3_srp_real_evidence_figure --root . --out <output_dir>`. Each artifact includes the SVG and the SHA-256 manifest of both source CSVs. The Figure 1 [source-locked GitHub Actions workflow](https://github.com/ys30/Climate-Grid-Stress-Prediction/actions/workflows/c2-e3-srp-real-evidence-figure.yml) was added on December 5, 2026; publication-ready CI artifact status must be checked independently before declaring the figure reproduced.
 
+### 3.5 Source-flagged *training* sensitivity: a major SRP Ridge sign reversal
+
+An additional original committed 2026-11-26 experiment compared the previously fitted **original training** specification with a separate `exclude_source_flagged_training_sensitivity` specification. Importantly, this changes the training sample only: it is **not** an observed source-correction, removal of test-set anomalies, matching causal intervention, or certified alternative training policy. We report the source-only held-year **mean of yearly MAEs** and the same-estimator weather-minus-calendar differences below.
+
+| BA | Estimator | Original training ΔMAE MW | Exclude source-flagged training ΔMAE MW | Sensitivity change MW |
+|---|---|---:|---:|---:|
+| AZPS | Ridge | −111.883 | −87.289 | +24.595 |
+| AZPS | Huber | −89.227 | −89.489 | −0.262 |
+| BPAT | Ridge | −45.432 | −45.432 | 0 |
+| BPAT | Huber | −55.658 | −55.658 | 0 |
+| CISO | Ridge | −117.920 | −117.920 | 0 |
+| CISO | Huber | −104.946 | −104.946 | 0 |
+| SRP | **Ridge** | **+15.178** | **−85.054** | **−100.233** |
+| SRP | **Huber** | **−83.403** | **−84.823** | **−1.420** |
+
+The SRP Ridge **directional reversal** is important. In the original setting its year-mean calendar/weather MAEs were **1304.840 / 1320.019 MW**, whereas in the source-flag training-sensitivity setting they were **842.520 / 757.466 MW**. This is not simply a 100.233 MW improvement in the weather model's own absolute error; each model's calendar baseline also changed substantially, and the ΔMAE difference compares two separately trained model pairs. The Huber weather-model MAE changed only from **736.300 to 740.463 MW**, while its calendar benchmark changed **819.703 to 825.286 MW**. Accordingly, a publication claim that *weather features always worsen SRP Ridge peaks* is not robust to the documented training-sample rule.
+
+This finding suggests source-flag sensitivity and robust estimation are scientifically material, but **does not prove anomalous observations caused the change**: the datasets and training procedures need date-level reconciliation, unchanged test-cohort confirmation and original source verification. The 2023–2025 weather is realized candidate ERA5, previously inspected and geographically unapproved; this comparison has no independent confidence interval, no operational issuance-time validity and no causal climate attribution. Source: `results/source_only/C2_2026_11_26_HUBER_VS_RIDGE_SOURCE_IMMUTABLE_DAILY_PEAK_RETROSPECTIVE.csv` (all 16 original records), independently crosschecked by [workflow #47571046703](https://github.com/ys30/Climate-Grid-Stress-Prediction/actions/runs/47571046703) for the original-setting aggregates.
+
 ## 4. Critical remaining experiments and decisions
 
 1. **Restore full date-level prediction ledger from frozen original ZIP:** `C2_Four_BA_20261126_EventStratified_Ridge_Huber_RealSource_Backtest.zip` (SHA-256 `c2b786d98a9f63043516aedd7144aa2600e2bac1613852597b27c2d0199f2d5e`) and/or `C2_20261126_Persistent_Event_Duration_Signed_Error_Repro.zip` (SHA-256 `ddfd96bde7405a2ea9b28fa9df9cae4897739440614227704f0b246b34b9e0d8`). Confirm CRC, exact SHA, source label uniqueness, paired sample denominators, complete source hashes and event labels; do not create synthetic missing predictions. The original archives are documented in prior reports but were **not discovered among current GitHub Actions run artifacts** in this turn.
