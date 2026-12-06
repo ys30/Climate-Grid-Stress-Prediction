@@ -153,6 +153,57 @@ def episode_influence(rows, *, expected_rows=EXPECTED_ORIGINAL_ROWS,
             "formal_cluster_interval_admitted":False})
     return results
 
+def duration_stratified_errors(rows, *, expected_rows=EXPECTED_ORIGINAL_ROWS,
+                               require_both_estimators=False):
+    """Within-estimator episode-length subsets, descriptive and nonblind.
+
+    Each sourced episode is entirely assigned to one duration bin, even if
+    it spans multiple months. Percentages are event-DAY weighted, with
+    independent episode counts reported separately. No statistical CI.
+    """
+    evaluate(rows, expected_rows=expected_rows,
+             require_both_estimators=require_both_estimators)
+    episode_rows=defaultdict(list)
+    for r in rows:
+        day=date.fromisoformat(r["utc_day"])
+        key=(r["ba"],r["target"],r["event"],r["estimator"],day.year,r["episode_id"])
+        actual=float(r["actual_demand_mw"])
+        episode_rows[key].append((
+            day,actual,float(r["calendar_prediction_mw"]),
+            float(r["weather_prediction_mw"]),flag(r["source_flagged"])))
+    buckets=defaultdict(list)
+    for key,values in episode_rows.items():
+        n=len(values)
+        duration="2-3d" if n<=3 else ("4-7d" if n<=7 else "8+d")
+        group=(*key[:4],duration)
+        for day,actual,base,weather,flagged in values:
+            buckets[group].append((key[4],key[5],day,actual,base,weather,flagged))
+    out=[]
+    for (ba,target,event,estimator,duration),data in sorted(buckets.items()):
+        errs_b=[base-actual for _,_,_,actual,base,_,_ in data]
+        errs_w=[weather-actual for _,_,_,actual,_,weather,_ in data]
+        n=len(data)
+        n_under=sum(e<0 for e in errs_w)
+        event_ids={(year,episode) for year,episode,*_ in data}
+        flagged=sum(item[-1] for item in data)
+        out.append({
+            "ba":ba,"target":target,"event":event,"estimator":estimator,
+            "duration":duration,"paired_days":n,
+            "independent_episodes":len(event_ids),
+            "source_flagged_days":flagged,
+            "calendar_mae_mw":sum(abs(e) for e in errs_b)/n,
+            "weather_mae_mw":sum(abs(e) for e in errs_w)/n,
+            "weather_minus_calendar_mae_mw":(
+                sum(abs(e) for e in errs_w)-sum(abs(e) for e in errs_b))/n,
+            "weather_signed_error_mw":sum(errs_w)/n,
+            "weather_underforecast_fraction":n_under/n,
+            "weather_underforecast_magnitude_mw":(
+                sum(-e for e in errs_w if e<0)/n_under if n_under else 0),
+            "descriptive_only":True,
+            "confidence_interval_admitted":False,
+            "operational_skill_admitted":False})
+    return out
+
 def run(csv_path,expected_sha,output):
     path=Path(csv_path)
     if not path.is_file():raise FileNotFoundError(path)
@@ -165,12 +216,14 @@ def run(csv_path,expected_sha,output):
         data=list(rd)
     report=evaluate(data,require_both_estimators=True)
     influence=episode_influence(data,require_both_estimators=True)
+    durations=duration_stratified_errors(data,require_both_estimators=True)
     out=Path(output)
     if out.exists():raise FileExistsError("Refuse output overwrite")
     out.parent.mkdir(parents=True,exist_ok=True)
     out.write_text(json.dumps({"admission":"previously_inspected_original_daily_error_audit_only",
           "original_sha256":digest,"rows":len(data),"results":report,
-          "episode_influence":influence},indent=2)+"\n")
+          "episode_influence":influence,
+          "episode_duration_strata":durations},indent=2)+"\n")
     return report
 
 def main():
