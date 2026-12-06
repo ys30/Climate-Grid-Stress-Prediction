@@ -45,4 +45,24 @@ class TestAggregateEvidence(unittest.TestCase):
     def test_duplicate_row_rejected(self):
         a,b,c=fixtures();a[1]=dict(a[0])
         with self.assertRaisesRegex(ValueError,"duplicate"):audit(a,b,c)
+    def test_training_exclusion_sign_change_measured_not_inferred(self):
+        a,b,c=fixtures()
+        srp_original=next(x for x in b if x["ba"]=="SRP" and x["estimator"]=="ridge"
+                          and x["training_variant"]=="original")
+        srp_filtered=next(x for x in b if x["ba"]=="SRP" and x["estimator"]=="ridge"
+                          and x["training_variant"]=="exclude_source_flagged_training_sensitivity")
+        # Keep annual source identity for SRP original Ridge exactly at -10.
+        srp_original["calendar_peak_MAE_MW"]="100"
+        srp_original["weather_peak_MAE_MW"]="90"
+        srp_original["weather_minus_calendar_MAE_MW"]="-10"
+        srp_filtered["calendar_peak_MAE_MW"]="100"
+        srp_filtered["weather_peak_MAE_MW"]="110"
+        srp_filtered["weather_minus_calendar_MAE_MW"]="10"
+        out=audit(a,b,c)
+        row=next(x for x in out["source_flagged_training_sensitivity"]
+                 if x["ba"]=="SRP" and x["estimator"]=="ridge")
+        self.assertTrue(row["direction_reversal"])
+        self.assertAlmostEqual(row["delta_change_mw"],20)
+        self.assertTrue(row["training_only_sensitivity"])
+        self.assertFalse(row["test_years_independently_blind"])
 if __name__=="__main__":unittest.main()
