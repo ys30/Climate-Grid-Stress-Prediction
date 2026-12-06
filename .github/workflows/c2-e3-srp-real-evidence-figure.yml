@@ -1,0 +1,33 @@
+name: C2 E3 genuine SRP retrospective evidence figure
+on:
+  push:
+    paths:
+      - 'scripts/c2_e3_srp_real_evidence_figure.py'
+      - 'tests/test_c2_e3_srp_real_evidence_figure.py'
+      - '.github/workflows/c2-e3-srp-real-evidence-figure.yml'
+      - 'results/source_only/C2_2026_11_26_HUBER_VS_RIDGE_SOURCE_IMMUTABLE_DAILY_PEAK_RETROSPECTIVE.csv'
+      - 'results/source_only/C2_2026_11_26_SRP_PERSISTENT_PEAK_HUBER_RIDGE.csv'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  figure-from-original-source-csv:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Verify genuine historical figure input and arithmetic
+        run: python -m unittest discover -s tests -p 'test_c2_e3_srp_real_evidence_figure.py' -v
+      - name: Build source-provenance-locked manuscript graphic
+        run: |
+          python -m scripts.c2_e3_srp_real_evidence_figure \
+            --root . --out results/e3_srp_real_paper_figure
+      - uses: actions/upload-artifact@v4
+        with:
+          name: C2-E3-REAL-SRP-RIDGE-HUBER-RETROSPECTIVE-MANUSCRIPT-FIGURE
+          path: results/e3_srp_real_paper_figure/
+          if-no-files-found: error
+          retention-days: 30
