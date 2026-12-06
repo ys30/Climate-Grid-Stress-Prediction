@@ -13,11 +13,11 @@ from collections import defaultdict
 from datetime import date
 from pathlib import Path
 
-COLUMNS=("ba","utc_day","estimator","event","episode_id","actual_peak_mw",
+COLUMNS=("ba","utc_day","target","estimator","event","episode_id","actual_demand_mw",
          "calendar_prediction_mw","weather_prediction_mw","source_flagged")
 BAS={"AZPS","BPAT","CISO","SRP"}
 ESTIMATORS={"ridge","huber"}
-EVENTS={"cold","warm","high_load"}
+EVENTS={"cold","warm","high_load"}\nTARGETS={"peak","p95","mean"}
 EXPECTED_ORIGINAL_ROWS=7626
 
 def flag(value):
@@ -35,28 +35,28 @@ def evaluate(rows,*,expected_rows=EXPECTED_ORIGINAL_ROWS):
         try:
             if not set(COLUMNS).issubset(r):
                 raise ValueError("Missing required paired-ledger columns")
-            ba,est,event=r["ba"],r["estimator"],r["event"]
-            if ba not in BAS or est not in ESTIMATORS or event not in EVENTS:
+            ba,target,est,event=r["ba"],r["target"],r["estimator"],r["event"]
+            if ba not in BAS or target not in TARGETS or est not in ESTIMATORS or event not in EVENTS:
                 raise ValueError("Unregistered BA/estimator/event")
             day=date.fromisoformat(r["utc_day"])
             if day.year not in (2023,2024,2025):
                 raise ValueError("Outside inspected historical evaluation years")
             episode=r["episode_id"]
             if not episode:raise ValueError("Episode must be sourced, not inferred")
-            k=(ba,day,est,event)
+            k=(ba,day,target,est,event)
             if k in seen:raise ValueError("Duplicate same-estimator BA/day/event")
             seen.add(k)
-            actual=float(r["actual_peak_mw"])
+            actual=float(r["actual_demand_mw"])
             base=float(r["calendar_prediction_mw"])
             weather=float(r["weather_prediction_mw"])
             if not all(map(math.isfinite,(actual,base,weather))) or actual<=0 or min(base,weather)<0:
                 raise ValueError("Nonfinite / nonphysical source prediction")
             source_flagged=flag(r["source_flagged"])
-            entry={"ba":ba,"day":day,"year":day.year,"estimator":est,"event":event,
+            entry={"ba":ba,"day":day,"year":day.year,"target":target,"estimator":est,"event":event,
                    "episode":episode,"actual":actual,"base":base,"weather":weather,
                    "source_flagged":source_flagged}
-            by_group[(ba,event,est)].append(entry)
-            episodes[(ba,event,est,day.year,episode)].append(day)
+            by_group[(ba,target,event,est)].append(entry)
+            episodes[(ba,target,event,est,day.year,episode)].append(day)
         except (ValueError,TypeError,KeyError,OverflowError) as err:
             raise ValueError(f"Original paired CSV row {line}: {err}") from err
     # Each frozen episode must be a contiguous run >= 2 dates, and cannot
@@ -67,7 +67,7 @@ def evaluate(rows,*,expected_rows=EXPECTED_ORIGINAL_ROWS):
             (b-a).days!=1 for a,b in zip(ordered,ordered[1:])):
             raise ValueError(f"Noncontiguous or singleton sourced episode: {key}")
     reports=[]
-    for (ba,event,est),group in sorted(by_group.items()):
+    for (ba,target,event,est),group in sorted(by_group.items()):
         baseline=[r["base"]-r["actual"] for r in group]
         challenger=[r["weather"]-r["actual"] for r in group]
         def metrics(errors):
@@ -79,7 +79,7 @@ def evaluate(rows,*,expected_rows=EXPECTED_ORIGINAL_ROWS):
                     sum(-e for e in errors if e<0)/sum(e<0 for e in errors)
                     if any(e<0 for e in errors) else 0)}
         ekeys={(r["year"],r["episode"]) for r in group}
-        reports.append({"ba":ba,"event":event,"estimator":est,
+        reports.append({"ba":ba,"target":target,"event":event,"estimator":est,
                         "paired_days":len(group),"episodes":len(ekeys),
                         "source_flagged_days":sum(r["source_flagged"] for r in group),
                         "calendar":metrics(baseline),"weather":metrics(challenger),
