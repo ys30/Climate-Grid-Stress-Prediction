@@ -30,7 +30,7 @@ MAX_ZIP_MEMBERS = 3000
 
 def safe_member(name):
     path=PurePosixPath(name.replace("\\","/"))
-    if (not name or name.startswith(("/", "\\\\")) or
+    if (not name or not path.parts or name.startswith(("/", "\\\\")) or
             ":" in path.parts[0] or "\\x00" in name or
             path.is_absolute() or ".." in path.parts or
             not path.parts or path.parts[0] in (".","")):
