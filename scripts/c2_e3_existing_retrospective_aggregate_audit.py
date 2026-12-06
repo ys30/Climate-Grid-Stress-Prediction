@@ -79,6 +79,22 @@ def audit(annual,peak,persist):
         a,b=event[(evt,"ridge")],event[(evt,"huber")]
         if any(a[x]!=b[x] for x in ("pooled_persistent_days","episodes")):
             raise ValueError("Persistent event paired denominators differ")
+    source_training_sensitivity=[]
+    for ba in sorted(BAS):
+        for estimator in ("ridge","huber"):
+            original=peakrows[(ba,"original",estimator)]
+            filtered=peakrows[(ba,"exclude_source_flagged_training_sensitivity",estimator)]
+            d_original=number(original,"weather_minus_calendar_MAE_MW")
+            d_filtered=number(filtered,"weather_minus_calendar_MAE_MW")
+            source_training_sensitivity.append({
+                "ba":ba,"estimator":estimator,
+                "original_training_delta_mae_mw":d_original,
+                "source_flagged_training_exclusion_delta_mae_mw":d_filtered,
+                "delta_change_mw":d_filtered-d_original,
+                "direction_reversal":d_original*d_filtered<0,
+                "training_only_sensitivity":True,
+                "test_years_independently_blind":False,
+            })
     high=event[("high_load","ridge")]; highh=event[("high_load","huber")]
     if int(high["pooled_persistent_days"])!=142 or int(high["episodes"])!=19:
         raise ValueError("Original SRP high-load denominator changed")
@@ -98,6 +114,7 @@ def audit(annual,peak,persist):
         "srp_persistent_high_load_episodes":19,
         "srp_persistent_high_load_ridge_delta_mw":number(high,"weather_minus_calendar_MAE_MW"),
         "srp_persistent_high_load_huber_delta_mw":number(highh,"weather_minus_calendar_MAE_MW"),
+        "source_flagged_training_sensitivity":source_training_sensitivity,
         "outcome_underforecast_fraction_recomputed":False,
         "note":"Signed underforecast fraction requires date-level paired predictions; not present in these three aggregate CSVs.",
         "weather_is_realized_era5":True,
@@ -118,6 +135,9 @@ def markdown(r):
         f"{r['srp_persistent_high_load_episodes']} episodes; Ridge ΔMAE "
         f"**{r['srp_persistent_high_load_ridge_delta_mw']:+.3f} MW**, Huber ΔMAE "
         f"**{r['srp_persistent_high_load_huber_delta_mw']:+.3f} MW**.\n\n"
+        "- The separate source-flagged *training-only* sensitivity is recorded in `summary.json` "
+        "for all four BAs and both estimators; no test records are asserted cleaned, "
+        "and a difference between independently fitted model-pair MAEs is not a causal treatment effect.\\n\\n"
         "**CRITICAL:** Annual and persistent high-load figures refer to **different denominator cohorts**. "
         "Do not subtract them or treat the event subset as independent of the annual set. "
         "No daily-level signed underforecast fraction can be recomputed from these aggregate tables; "
