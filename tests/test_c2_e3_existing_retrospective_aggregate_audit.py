@@ -26,7 +26,9 @@ def fixtures():
             event.append(dict(ba="SRP",target="peak",estimator=estimator,event=event_name,
                        pooled_persistent_days=str(n),episodes=str(episodes),
                        calendar_MAE_MW="100",observed_weather_MAE_MW=str(100+delta),
-                       weather_minus_calendar_MAE_MW=str(delta)))
+                       weather_minus_calendar_MAE_MW=str(delta),
+                       exploratory_weekblock_2p5=str(delta-5),
+                       exploratory_weekblock_97p5=str(delta+5)))
     return ann,peak,event
 
 class TestAggregateEvidence(unittest.TestCase):
