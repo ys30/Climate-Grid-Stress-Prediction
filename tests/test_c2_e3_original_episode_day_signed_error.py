@@ -1,5 +1,5 @@
 import unittest
-from scripts.c2_e3_original_episode_day_signed_error import evaluate,episode_influence,duration_stratified_errors
+from scripts.c2_e3_original_episode_day_signed_error import evaluate,episode_influence,duration_stratified_errors,cohort_denominator_audit
 
 def row(day,est="huber",event="high_load",episode="ep",base=70,weather=80):
     return dict(ba="SRP",utc_day=day,target="peak",estimator=est,event=event,episode_id=episode,
@@ -111,4 +111,17 @@ class TestOriginalEpisodeDay(unittest.TestCase):
         rows[3]["source_flagged"]="True"
         with self.assertRaisesRegex(ValueError,"physical BA/date/target"):
             evaluate(rows,expected_rows=4)
+    def test_model_and_event_row_counts_not_independent_days(self):
+        rows=[]
+        for estimator in ("ridge","huber"):
+            for event in ("cold","high_load"):
+                rows += [row("2024-07-01",est=estimator,event=event),
+                         row("2024-07-02",est=estimator,event=event)]
+        audit=cohort_denominator_audit(rows,expected_rows=8)
+        self.assertEqual(audit["ledger_model_event_rows"],8)
+        self.assertEqual(audit["unique_ba_day_target_event_keys"],4)
+        self.assertEqual(audit["unique_physical_ba_day_target_keys"],2)
+        self.assertEqual(audit["physical_ba_day_target_keys_in_multiple_event_categories"],2)
+        self.assertEqual(audit["unique_sourced_event_ids_by_ba_year_target_event"],2)
+        self.assertFalse(audit["formal_independence_assumption_admitted"])
 if __name__=="__main__":unittest.main()
