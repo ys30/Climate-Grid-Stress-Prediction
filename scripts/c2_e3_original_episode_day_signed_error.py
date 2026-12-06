@@ -53,8 +53,11 @@ def evaluate(rows,*,expected_rows=EXPECTED_ORIGINAL_ROWS, require_both_estimator
             actual=float(r["actual_demand_mw"])
             base=float(r["calendar_prediction_mw"])
             weather=float(r["weather_prediction_mw"])
-            if not all(map(math.isfinite,(actual,base,weather))) or actual<=0 or min(base,weather)<0:
-                raise ValueError("Nonfinite / nonphysical source prediction")
+            # Preserve finite original negative/zero demand or predictions:
+            # these are source/model anomalies for sensitivity analysis, not
+            # grounds for silently excluding the physical test date.
+            if not all(map(math.isfinite,(actual,base,weather))):
+                raise ValueError("Nonfinite original source or model prediction")
             source_flagged=flag(r["source_flagged"])
             # The same BA/date/target can appear in several OVERLAPPING event
             # strata. Its original load and source QA may not change with
@@ -108,6 +111,9 @@ def evaluate(rows,*,expected_rows=EXPECTED_ORIGINAL_ROWS, require_both_estimator
         reports.append({"ba":ba,"target":target,"event":event,"estimator":est,
                         "paired_days":len(group),"episodes":len(ekeys),
                         "source_flagged_days":sum(r["source_flagged"] for r in group),
+                        "nonpositive_observed_days":sum(r["actual"]<=0 for r in group),
+                        "negative_calendar_prediction_days":sum(r["base"]<0 for r in group),
+                        "negative_weather_prediction_days":sum(r["weather"]<0 for r in group),
                         "calendar":metrics(baseline),"weather":metrics(challenger),
                         "weather_minus_calendar_mae_mw":(
                             metrics(challenger)["mae_mw"]-metrics(baseline)["mae_mw"]),
@@ -202,6 +208,9 @@ def duration_stratified_errors(rows, *, expected_rows=EXPECTED_ORIGINAL_ROWS,
             "duration":duration,"paired_days":n,
             "independent_episodes":len(event_ids),
             "source_flagged_days":flagged,
+            "nonpositive_observed_days":sum(item[3]<=0 for item in data),
+            "negative_calendar_prediction_days":sum(item[4]<0 for item in data),
+            "negative_weather_prediction_days":sum(item[5]<0 for item in data),
             "calendar_mae_mw":sum(abs(e) for e in errs_b)/n,
             "weather_mae_mw":sum(abs(e) for e in errs_w)/n,
             "weather_minus_calendar_mae_mw":(
