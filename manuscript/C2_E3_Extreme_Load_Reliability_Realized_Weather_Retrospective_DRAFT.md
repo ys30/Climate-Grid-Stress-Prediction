@@ -53,6 +53,22 @@ The 2–3/4–7/>=8-day duration contrasts come from the independent previously 
 
 The different full-year and observed-extreme cohorts are overlapping but **not interchangeable statistical denominators**. Do not subtract the two tables to estimate an interaction, causal effect, forecast skill gain or external uncertainty interval.
 
+### 3.2a Distinct SRP persistent-event categories: cold, warm and observed high-load
+
+The committed original SRP peak *persistent-event* summary permits a second, different question from the 2023–2025 annual mean-MAE table: whether the same fitted estimator's realized-weather augmentation improves loss **within previously selected persistent event cohorts**. The following source summaries are day-weighted within cohort, and compare the same estimator's paired weather and calendar predictions. They **do not** compare Ridge against Huber on identical estimated losses as a formal model-selection experiment.
+
+| Retrospectively identified SRP persistent category | Days | Episodes | Ridge ΔMAE MW | Huber ΔMAE MW |
+|---|---:|---:|---:|---:|
+| Cold temperature tail | 95 | 31 | **−266.066** | **−206.447** |
+| Warm temperature tail | 130 | 33 | **+294.857** | **−266.567** |
+| High observed load | 142 | 19 | **+156.420** | **−290.978** |
+
+A notable descriptive pattern is that, for both **warm-tail persistence** and **observed-high-load persistence**, the Ridge weather extension raises mean absolute error while the Huber weather extension reduces it. For cold persistence both extensions reduce mean absolute error. Thus a blanket statement that adding historical observed weather always improves extreme-demand predictions would be incorrect even within this small exploratory scope.
+
+The source CSV also preserves exploratory week-block 2.5th/97.5th percentiles: Ridge warm **[+129.131,+469.425] MW**, Huber warm **[−481.470,−71.681] MW**, Ridge high-load **[+59.680,+262.747] MW**, Huber high-load **[−349.764,−234.817] MW**. These are **not formal calibrated confidence intervals**: event days are serially dependent, cohorts can overlap in calendar dates, and 2023–2025 were already examined. Moreover, observed-high-load selection is **outcome-based**, so these estimates cannot be described as an ex ante forecast alert detection rate, independent operational reliability assessment, or climate-change attribution.
+
+The SRP warm-persistence results (130 days / 33 episodes) are not the same cohort as the nonpersistent warm-tail summary in the earlier test-day report. Do not exchange the two sets of error values. Source: `results/source_only/C2_2026_11_26_SRP_PERSISTENT_PEAK_HUBER_RIDGE.csv`, with the actual source-derived six-row evidence independently checked by the committed retrospective audit.
+
 ### 3.3 Evidence audit completed December 5
 
 The [successful original-source aggregate crosscheck workflow #47571046703](https://github.com/ys30/Climate-Grid-Stress-Prediction/actions/runs/47571046703) ran `scripts/c2_e3_existing_retrospective_aggregate_audit.py` over three repository-committed original retrospective summaries. It checked 12 annual BA×target rows, 16 BA×variant×estimator peak rows, six SRP event group rows, signed MAE arithmetic, Ridge consistency across sources, 142 event days/19 episodes and preserved negative results. Published result artifact: `15954007698`. It did **not** refit a model, reconstruct date-level predictions or independently verify the previous underforecast rate.
