@@ -146,4 +146,18 @@ class TestOriginalEpisodeDay(unittest.TestCase):
         rows[0]["weather_prediction_mw"]="nan"
         with self.assertRaisesRegex(ValueError,"Nonfinite"):
             evaluate(rows,expected_rows=2)
+    def test_same_model_prediction_cannot_change_with_event_label(self):
+        rows=[row("2024-07-01",event="cold"),
+              row("2024-07-02",event="cold"),
+              row("2024-07-01",event="high_load"),
+              row("2024-07-02",event="high_load")]
+        rows[2]["weather_prediction_mw"]="91"
+        with self.assertRaisesRegex(ValueError,"conflicting calendar/weather predictions"):
+            evaluate(rows,expected_rows=4)
+    def test_different_models_can_predict_different_values(self):
+        rows=[row("2024-07-01"),row("2024-07-02"),
+              row("2024-07-01",est="ridge",base=50,weather=40),
+              row("2024-07-02",est="ridge",base=50,weather=40)]
+        result=evaluate(rows,expected_rows=4,require_both_estimators=True)
+        self.assertEqual(len(result),2)
 if __name__=="__main__":unittest.main()
