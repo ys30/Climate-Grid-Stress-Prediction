@@ -92,4 +92,23 @@ class TestOriginalEpisodeDay(unittest.TestCase):
               row("2024-07-01"),row("2024-07-02")]
         result=duration_stratified_errors(rows,expected_rows=4)[0]
         self.assertEqual(result["independent_episodes"],2)
+    def test_overlapping_event_labels_same_physical_day_consistent(self):
+        rows=[row("2024-07-01",event="cold"),
+              row("2024-07-02",event="cold"),
+              row("2024-07-01",event="high_load"),
+              row("2024-07-02",event="high_load")]
+        self.assertEqual(len(evaluate(rows,expected_rows=4)),2)
+        # Changing the same observed peak in just one event category
+        # is not permitted even when neither row is a duplicate key.
+        rows[2]["actual_demand_mw"]="101"
+        with self.assertRaisesRegex(ValueError,"physical BA/date/target"):
+            evaluate(rows,expected_rows=4)
+    def test_overlapping_event_source_flag_consistent(self):
+        rows=[row("2024-07-01",event="cold"),
+              row("2024-07-02",event="cold"),
+              row("2024-07-01",event="warm"),
+              row("2024-07-02",event="warm")]
+        rows[3]["source_flagged"]="True"
+        with self.assertRaisesRegex(ValueError,"physical BA/date/target"):
+            evaluate(rows,expected_rows=4)
 if __name__=="__main__":unittest.main()
