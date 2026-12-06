@@ -162,3 +162,15 @@ python -m scripts.c2_e3_extract_verified_original_member \\
 ```
 
 The extracted CSV is **original member bytes**, not yet a normalized model-pair ledger. The manifest deliberately marks `original_to_normalized_schema_mapping_verified=false` and `daily_predictive_statistics_independently_recomputed=false`. This closes the practical byte-level chain-of-custody gap between a recovered ZIP and the subsequent auditable source-to-normalized field mapping. The CI uses synthetic archives and **does not establish that an original E3 ZIP has actually been found**.
+
+## December 6: reverify exported source CSV before normalization
+
+A correctly emitted `*.source.json` manifest alone is not a permanent guarantee: someone can edit the extracted CSV or edit its provenance manifest after export. The extraction CLI now has a read-only `--verify-export` mode, which **reopens the original frozen ZIP**, repeats its registered SHA-256 and ZIP member inventory checks, and verifies that the current CSV bytes and manifest fields match the source member. It rejects modified CSV data, altered source member identity and forged sizes/row counts. Example:
+
+```bash
+python -m scripts.c2_e3_extract_verified_original_member \\
+  --archive "/path/to/frozen-or-renamed-original.zip" \\
+  --verify-export results/e3_recovery/original_source_member.csv
+```
+
+This is a prerequisite for defensible schema normalization, not yet a normalized event-day dataset or new empirical result. The command still cannot recover an original ZIP that is absent and continues to state `original_to_normalized_schema_mapping_verified=false`. Synthetic regression tests cover changed exported bytes and altered manifests.
