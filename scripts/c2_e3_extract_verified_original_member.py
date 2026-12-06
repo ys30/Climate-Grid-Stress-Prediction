@@ -72,13 +72,70 @@ def extract_verified_csv(archive, member, out):
         raise
     return result
 
+
+def verify_exported_csv(archive, csv_path):
+    """Recheck frozen archive, member and extracted bytes before later mapping.
+
+    A .source.json file is a claim, not self-authenticating provenance.
+    This check repeats frozen-hash archive verification and compares the
+    current exported file to the original ZIP member inventory.
+    """
+    csv_path=Path(csv_path)
+    manifest_path=csv_path.with_name(csv_path.name+".source.json")
+    if not csv_path.is_file() or not manifest_path.is_file():
+        raise FileNotFoundError("Extracted CSV and companion source manifest required")
+    manifest=json.loads(manifest_path.read_text(encoding="utf-8"))
+    inventory=verify(archive)
+    if (manifest.get("source_archive_sha256")!=inventory["sha256"] or
+        manifest.get("frozen_original_archive")!=inventory["frozen_original_archive"]):
+        raise ValueError("Source manifest frozen archive identity mismatch")
+    member=manifest.get("source_member")
+    candidates={r["path"]:r for r in inventory["csv_candidates"]}
+    if member not in candidates:
+        raise ValueError("Source manifest member is not a verified original CSV")
+    candidate=candidates[member]
+    digest=hashlib.sha256()
+    actual_bytes=0
+    with csv_path.open("rb") as stream:
+        for chunk in iter(lambda:stream.read(1024*1024),b""):
+            digest.update(chunk)
+            actual_bytes+=len(chunk)
+    original_bytes=next(x["bytes"] for x in inventory["members"] if x["path"]==member)
+    if (digest.hexdigest()!=candidate["sha256"] or
+        actual_bytes!=original_bytes or
+        manifest.get("source_csv_sha256")!=candidate["sha256"] or
+        manifest.get("source_csv_bytes")!=original_bytes or
+        manifest.get("source_csv_rows")!=candidate["rows"] or
+        manifest.get("source_csv_columns")!=candidate["columns"]):
+        raise ValueError("Extracted CSV or source manifest differs from frozen ZIP bytes")
+    if manifest.get("status")!="verified_original_zip_member_bytes_not_normalized":
+        raise ValueError("Source manifest status mismatch")
+    return {
+        "status":"frozen_original_zip_export_reverified",
+        "source_archive_sha256":inventory["sha256"],
+        "frozen_original_archive":inventory["frozen_original_archive"],
+        "source_member":member,
+        "extracted_csv_sha256":digest.hexdigest(),
+        "original_to_normalized_schema_mapping_verified":False,
+        "daily_predictive_statistics_independently_recomputed":False,
+    }
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--archive",required=True)
-    p.add_argument("--member",required=True,help="Exact CSV member path from verified inventory")
-    p.add_argument("--out",required=True,help="New local file to contain unchanged source CSV bytes")
+    p.add_argument("--member",help="Exact CSV member path from verified inventory")
+    p.add_argument("--out",help="New local file to contain unchanged source CSV bytes")
+    p.add_argument("--verify-export",help="Recheck existing exported CSV and manifest against original ZIP")
     args=p.parse_args()
-    print(json.dumps(extract_verified_csv(args.archive,args.member,args.out),indent=2))
+    if args.verify_export:
+        if args.member or args.out:
+            p.error("--verify-export cannot be combined with --member or --out")
+        result=verify_exported_csv(args.archive,args.verify_export)
+    else:
+        if not args.member or not args.out:
+            p.error("Extraction requires both --member and --out")
+        result=extract_verified_csv(args.archive,args.member,args.out)
+    print(json.dumps(result,indent=2))
 
 if __name__=="__main__":
     main()
