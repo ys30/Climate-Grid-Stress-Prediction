@@ -2,8 +2,8 @@ import unittest
 from scripts.c2_e3_original_episode_day_signed_error import evaluate
 
 def row(day,est="huber",event="high_load",episode="ep",base=70,weather=80):
-    return dict(ba="SRP",utc_day=day,estimator=est,event=event,episode_id=episode,
-      actual_peak_mw="100",calendar_prediction_mw=str(base),
+    return dict(ba="SRP",utc_day=day,target="peak",estimator=est,event=event,episode_id=episode,
+      actual_demand_mw="100",calendar_prediction_mw=str(base),
       weather_prediction_mw=str(weather),source_flagged="False")
 class TestOriginalEpisodeDay(unittest.TestCase):
     def test_two_day_episode_metrics_are_paired(self):
