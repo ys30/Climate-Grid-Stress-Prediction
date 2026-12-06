@@ -86,7 +86,21 @@ def audit(annual,peak,persist):
             filtered=peakrows[(ba,"exclude_source_flagged_training_sensitivity",estimator)]
             d_original=number(original,"weather_minus_calendar_MAE_MW")
             d_filtered=number(filtered,"weather_minus_calendar_MAE_MW")
+            cal_original=number(original,"calendar_peak_MAE_MW")
+            cal_filtered=number(filtered,"calendar_peak_MAE_MW")
+            wx_original=number(original,"weather_peak_MAE_MW")
+            wx_filtered=number(filtered,"weather_peak_MAE_MW")
+            calendar_change=cal_filtered-cal_original
+            weather_change=wx_filtered-wx_original
+            if abs((weather_change-calendar_change)-(d_filtered-d_original))>0.00002:
+                raise ValueError("Training sensitivity decomposition identity failure")
             source_training_sensitivity.append({
+                "original_calendar_mae_mw":cal_original,
+                "original_weather_mae_mw":wx_original,
+                "filtered_calendar_mae_mw":cal_filtered,
+                "filtered_weather_mae_mw":wx_filtered,
+                "calendar_mae_change_mw":calendar_change,
+                "weather_mae_change_mw":weather_change,
                 "ba":ba,"estimator":estimator,
                 "original_training_delta_mae_mw":d_original,
                 "source_flagged_training_exclusion_delta_mae_mw":d_filtered,
