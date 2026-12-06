@@ -147,3 +147,18 @@ The number 7,626 still describes rows of previously archived model-event-day pai
 The original 7,626 within-estimator calendar/weather pairs can repeat not just across Ridge/Huber and overlapping cold/warm/high-load labels, but also across **daily peak, P95 and mean** outcomes. The restored-ledger audit now separately reports `unique_ba_utc_calendar_days` (BA × UTC date) and `unique_ba_utc_days_in_multiple_targets`, distinct from `unique_physical_ba_day_target_keys` (BA × UTC date × target). Per-BA summaries include `unique_utc_calendar_days`. The latter target-specific key identifies distinct **outcomes**, not distinct observed BA-day units. No independence should be asserted even for unique BA calendar days because weather events can span consecutive days, neighboring BAs may share storms, and different targets may be correlated. Original source episode counts and appropriate temporal/spatial clustering must be handled separately.
 
 Synthetic regression tests verify that two observed BA dates across 3 targets produce 6 BA-date-target keys but only **2 BA calendar days**, and that repeated estimators and events do not inflate this count. This fixes misleading denominator labeling; it does not produce new empirical daily counts until the original frozen ZIP is recovered and mapped.
+
+## December 6: byte-preserving original-CSV extraction and provenance manifest
+
+The repository now includes `scripts/c2_e3_extract_verified_original_member.py` as an optional second step **after finding the original frozen ZIP**. It invokes the frozen-hash, ZIP-safety, CRC and CSV inventory verifier before exporting one exact original CSV member unchanged. It writes a companion `<CSV filename>.source.json` manifest containing the canonical frozen ZIP name, archive SHA-256, original ZIP member path, source CSV SHA-256, byte count, row count, headers and output location. Neither existing CSV outputs nor existing provenance manifests are overwritten.
+
+Example (after finding the original ZIP and identifying the member path from the inventory):
+
+```bash
+python -m scripts.c2_e3_extract_verified_original_member \\
+    --archive "/path/to/renamed-or-original.zip" \\
+    --member "exact/original/member.csv" \\
+    --out results/e3_recovery/original_source_member.csv
+```
+
+The extracted CSV is **original member bytes**, not yet a normalized model-pair ledger. The manifest deliberately marks `original_to_normalized_schema_mapping_verified=false` and `daily_predictive_statistics_independently_recomputed=false`. This closes the practical byte-level chain-of-custody gap between a recovered ZIP and the subsequent auditable source-to-normalized field mapping. The CI uses synthetic archives and **does not establish that an original E3 ZIP has actually been found**.
