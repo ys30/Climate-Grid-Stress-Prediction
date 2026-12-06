@@ -26,12 +26,14 @@ def flag(value):
         raise ValueError("Source flagged status must be explicit boolean")
     return value.lower() in ("true","1")
 
-def evaluate(rows,*,expected_rows=EXPECTED_ORIGINAL_ROWS):
+def evaluate(rows,*,expected_rows=EXPECTED_ORIGINAL_ROWS, require_both_estimators=False):
     if len(rows)!=expected_rows:
         raise ValueError(f"Wrong paired ledger row count: {len(rows)} != {expected_rows}")
     by_group=defaultdict(list)
     seen=set()
     episodes=defaultdict(list)
+    same_target_observations={}
+    estimator_membership=defaultdict(set)
     for line,r in enumerate(rows,2):
         try:
             if not set(COLUMNS).issubset(r):
@@ -53,6 +55,13 @@ def evaluate(rows,*,expected_rows=EXPECTED_ORIGINAL_ROWS):
             if not all(map(math.isfinite,(actual,base,weather))) or actual<=0 or min(base,weather)<0:
                 raise ValueError("Nonfinite / nonphysical source prediction")
             source_flagged=flag(r["source_flagged"])
+            # Compare Ridge/Huber only on identical source targets/events.
+            shared=(ba,day,target,event)
+            fingerprint=(actual,episode,source_flagged)
+            if shared in same_target_observations and same_target_observations[shared]!=fingerprint:
+                raise ValueError("Ridge/Huber source target or episode/flag mismatch")
+            same_target_observations[shared]=fingerprint
+            estimator_membership[shared].add(est)
             entry={"ba":ba,"day":day,"year":day.year,"target":target,"estimator":est,"event":event,
                    "episode":episode,"actual":actual,"base":base,"weather":weather,
                    "source_flagged":source_flagged}
@@ -60,6 +69,11 @@ def evaluate(rows,*,expected_rows=EXPECTED_ORIGINAL_ROWS):
             episodes[(ba,target,event,est,day.year,episode)].append(day)
         except (ValueError,TypeError,KeyError,OverflowError) as err:
             raise ValueError(f"Original paired CSV row {line}: {err}") from err
+    if require_both_estimators:
+        missing=[key for key,estimators in estimator_membership.items()
+                 if estimators != ESTIMATORS]
+        if missing:
+            raise ValueError(f"Missing Ridge/Huber pair on {len(missing)} sourced days; first={missing[0]}")
     # Each frozen episode must be a contiguous run >= 2 dates, and cannot
     # share an episode identifier with a second discontinuous cluster.
     for key,days in episodes.items():
@@ -100,7 +114,7 @@ def run(csv_path,expected_sha,output):
         if not set(COLUMNS).issubset(rd.fieldnames or ()):
             raise ValueError("Original ledger must be explicitly mapped to frozen schema")
         data=list(rd)
-    report=evaluate(data)
+    report=evaluate(data,require_both_estimators=True)
     out=Path(output)
     if out.exists():raise FileExistsError("Refuse output overwrite")
     out.parent.mkdir(parents=True,exist_ok=True)
