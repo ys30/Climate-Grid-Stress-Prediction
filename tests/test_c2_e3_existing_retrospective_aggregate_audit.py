@@ -84,4 +84,24 @@ class TestAggregateEvidence(unittest.TestCase):
         self.assertFalse(huber["direction_reversal"])
         self.assertAlmostEqual(huber["delta_change_mw"],-1.419516,places=5)
         self.assertFalse(r["outcome_underforecast_fraction_recomputed"])
+    def test_original_srp_event_denominators_and_intervals(self):
+        root=Path(__file__).resolve().parents[1]
+        result=audit(read(root/ANNUAL),read(root/PEAK),read(root/PERSIST))
+        groups={(x["event"],x["estimator"]):x for x in result["srp_persistent_event_contrasts"]}
+        self.assertEqual(len(groups),6)
+        expected={"cold":(95,31),"warm":(130,33),"high_load":(142,19)}
+        for (event,estimator),row in groups.items():
+            self.assertEqual((row["selected_event_days"],row["source_episodes"]),expected[event])
+            self.assertLess(row["exploratory_weekblock_percentile_2p5"],
+                            row["exploratory_weekblock_percentile_97p5"])
+            self.assertFalse(row["is_valid_formal_confidence_interval"])
+            self.assertTrue(row["conditional_on_retrospective_event_selection"])
+        self.assertAlmostEqual(groups[("warm","ridge")]["weather_minus_calendar_mae_mw"],294.857414,places=5)
+        self.assertAlmostEqual(groups[("warm","huber")]["weather_minus_calendar_mae_mw"],-266.567003,places=5)
+    def test_detects_event_denominator_mutation(self):
+        a,b,c=fixtures()
+        c[0]["pooled_persistent_days"]="94"
+        c[1]["pooled_persistent_days"]="94"
+        with self.assertRaisesRegex(ValueError,"denominator changed"):
+            audit(a,b,c)
 if __name__=="__main__":unittest.main()
