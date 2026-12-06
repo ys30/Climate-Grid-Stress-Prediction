@@ -96,3 +96,9 @@ Nearby but **not substitutes** include GitHub Actions artifacts `15971795097` (E
 4. Reconcile the previously reported SRP 142 observed-high-load days and the source-flagged training-only experiment with actual per-day and per-fold records. Refrain from asserting a newly reproduced 100% signed underforecast figure until the matching original row-level ledger is retrieved and verified.
 
 **Research status:** E3 real committed aggregate summaries can be audited and discussed; reconstructed day-level statistical inference, provenance-certified prediction skill and future grid-climate projections remain blocked by missing original ledgers and separate source/geography/forecast-vintage admission gates.
+
+## December 6: hardened original ZIP intake before decompression
+
+The SHA-pinned archive intake was strengthened to inspect all ZIP member metadata **before** invoking `ZipFile.testzip()`, which decompresses every member. The preflight rejects: unsafe relative/absolute and Windows drive paths, repeated names, symbolic-link members, encrypted members, more than 3,000 members, individual declared expanded sizes over 500 MB, and total declared expanded size over 750 MB. Only after these preliminary guards pass does it run CRC validation and inspect CSV schemas. Limits are safety policy thresholds, **not claims about the historical archive**. Synthetic regression fixtures cover total-size rejection, symbolic links and Windows path traversal.
+
+The original archive's presence and SHA-256 remain unverified. An ingestion script passing synthetic safety tests does not reproduce any original signed-error, bias, weather feature or episode-duration result.
