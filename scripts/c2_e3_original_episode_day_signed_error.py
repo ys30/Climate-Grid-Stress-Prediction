@@ -135,7 +135,7 @@ def episode_influence(rows, *, expected_rows=EXPECTED_ORIGINAL_ROWS,
         leave=[]
         for key,values in sorted(by_episode.items()):
             if len(values)==n:
-                raise ValueError("Single episode group cannot support leave-one-episode-out")
+                continue  # one episode: report LOO as unavailable, not a valid zero
             delta=(total-sum(values))/(n-len(values))
             leave.append({"year":key[0],"episode_id":key[1],"excluded_days":len(values),
                           "remaining_delta_mae_mw":delta,
@@ -147,7 +147,7 @@ def episode_influence(rows, *, expected_rows=EXPECTED_ORIGINAL_ROWS,
             "original_delta_mae_mw":full,
             "unflagged_days":len(unflagged),
             "unflagged_delta_mae_mw":sum(unflagged)/len(unflagged) if unflagged else None,
-            "max_abs_leave_one_episode_influence_mw":max(abs(i["influence_mw"]) for i in leave),
+            "max_abs_leave_one_episode_influence_mw":(max(abs(i["influence_mw"]) for i in leave) if leave else None),
             "leave_one_episode_out":leave,
             "descriptive_only":True,"blind_validation":False,
             "formal_cluster_interval_admitted":False})
