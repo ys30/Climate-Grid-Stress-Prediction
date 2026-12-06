@@ -274,6 +274,16 @@ def cohort_denominator_audit(rows, *, expected_rows=EXPECTED_ORIGINAL_ROWS):
         "formal_independence_assumption_admitted":False,
     }
 
+def normalized_csv_provenance(digest):
+    """Do not mistake an input CSV hash for a recovered original archive."""
+    return {
+        "admission":"normalized_csv_descriptive_audit_only_unverified_source",
+        "normalized_csv_sha256":digest,
+        "frozen_original_archive_sha256_verified":False,
+        "normalization_lineage_verified_against_original_archive":False,
+        "independent_source_admission":False,
+    }
+
 def run(csv_path,expected_sha,output):
     path=Path(csv_path)
     if not path.is_file():raise FileNotFoundError(path)
@@ -294,11 +304,7 @@ def run(csv_path,expected_sha,output):
     # A user-provided normalized CSV digest only checks local file identity.
     # It does NOT establish that original archive bytes were recovered, nor
     # that the normalized rows are mapped faithfully from that archive.
-    out.write_text(json.dumps({"admission":"normalized_csv_descriptive_audit_only_unverified_source",
-          "normalized_csv_sha256":digest,
-          "frozen_original_archive_sha256_verified":False,
-          "normalization_lineage_verified_against_original_archive":False,
-          "independent_source_admission":False,
+    out.write_text(json.dumps({**normalized_csv_provenance(digest),
           "rows":len(data),"results":report,
           "episode_influence":influence,
           "episode_duration_strata":durations,
