@@ -1,0 +1,45 @@
+# C2 E3 archived prediction ledgers: recovery and admission guide
+
+**Updated 2026-12-05. Data-recovery checkpoint, not fresh model evidence.**
+
+## Scientifically verified at the present checkpoint
+
+- The original SRP observed-weather Ridge/Huber error figure [Actions run #47587644260](https://github.com/ys30/Climate-Grid-Stress-Prediction/actions/runs/47587644260) completed successfully and generated source-provenance-locked SVG and manifest. This uses already committed retrospective aggregate CSVs, not the daily prediction ledger.
+- The original four-BA retrospective crosscheck [run #47571046703](https://github.com/ys30/Climate-Grid-Stress-Prediction/actions/runs/47571046703) completed successfully with actual source summaries; 11/12 BA×target annual average groups improved with realized candidate ERA5. No new model fit.
+- The 2026-11-26 source report [original 52,392-row model evaluation](C2_2026_11_26_FOUR_BA_EXTREME_EVENT_HUBER_RIDGE_ACTUAL_TEST_DAY_AUDIT.md) and [original persistent signed-error audit](C2_2026_11_26_FOUR_BA_EPISODE_DURATION_SIGNED_ERROR_NO_RETRAIN_AUDIT.md) refer to genuine, earlier completed local reproducibility bundles. The files are not on repository main or available as release assets, and a review of available GitHub Actions artifacts has not located the complete ZIP. Their contents are **not recovered** by the present change.
+
+## Frozen original archive identities
+
+| Original ZIP basename | Expected byte-level SHA-256 | Previously documented content |
+|---|---|---|
+| `C2_Four_BA_20261126_EventStratified_Ridge_Huber_RealSource_Backtest.zip` | `c2b786d98a9f63043516aedd7144aa2600e2bac1613852597b27c2d0199f2d5e` | original event-stratified Ridge/Huber reproducibility, including 52,392 model prediction rows |
+| `C2_20261126_Persistent_Event_Duration_Signed_Error_Repro.zip` | `ddfd96bde7405a2ea9b28fa9df9cae4897739440614227704f0b246b34b9e0d8` | original episode-duration signed errors and 7,626 paired episode-day rows |
+
+These SHA values are copied from the previously published empirical reports, **not computed afresh from accessible local bundles**.
+
+## Intake of a recovered original ZIP
+
+Use Python 3.11+ from the repository root:
+
+```bash
+python -m scripts.c2_e3_original_prediction_archive_intake \
+  --archive /path/to/C2_20261126_Persistent_Event_Duration_Signed_Error_Repro.zip \
+  --out results/e3_recovery/persistent_original_inventory.json
+```
+
+The CLI will fail closed if the exact archive basename is not frozen, if its bytes do not match the recorded SHA-256, if ZIP CRC fails, if archive members use unsafe paths or repeated names, or if an included CSV is malformed. The generated inventory includes each source CSV column schema, physical file hash and row count. A 7,626- or 52,392-row CSV is a **candidate**, not automatically the correct ledger; schemas and within-estimator paired keys require independent auditing.
+
+Do **not** use `--allow-fixture` on the CLI. This flag exists only in the Python test helper to exercise synthetic ZIP fixtures without making a real-world claim. The CI that tests archive integrity is therefore **contract-only** until an original archived file is actually supplied and successfully verified.
+
+## After first successful original ZIP recovery
+
+1. Inspect original source column names and row uniqueness; do not assume the newer generic `scripts/c2_e3_paired_peak_evaluation.py` input schema matches the archived ledger automatically.
+2. Explicitly identify model, weather regime, BA, UTC date, target, actual demand and source flags. Verify original forecast error identity and no time or sample leakage before mapping to a standardized evaluation table.
+3. Check the genuine prior 52,392-row or 7,626-pair denominator; independent episode counting uses BA and year, with same estimator, same date and same observed target.
+4. Recompute signed bias, conditional underforecast share/magnitude, P95 observed-demand strata, episode duration 2–3/4–7/8+ and matched-pair delta MAE. Keep both original source-flagged and flagged-only sensitivity populations.
+5. Confirm prior SRP 142-day 100% Huber underprediction **from actual original rows**, not from aggregate MAE reports; then add BA-wide figures and day/episode provenance for the manuscript.
+6. No claim of independent forecast-vintage verification, operator-certified BA weather geometry, blind test, climate attribution or CMIP6/PyPSA projection is implied by a recovered CSV.
+
+## Blockers
+
+Historical negative-demand AZPS 2023 records and original SRP spike provenance, BA weather mask geography, truly issued and time-available weather forecasts, and an uninspected independent evaluation block remain unresolved. Recovery of the prior ZIP only resolves reproducibility of that **previously inspected** study; it does not unlock future SSP or calibrated PyPSA adequacy claims.
