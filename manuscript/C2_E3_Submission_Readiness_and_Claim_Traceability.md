@@ -3,6 +3,12 @@
 **Audit date:** 2026-12-06  
 **Status:** Working-paper quality narrative assembled; **NOT submission-ready as an independently reproduced empirical forecast evaluation.**
 
+## Two-track manuscript decision (2026-12-07)
+
+- **Track A: aggregate-only evidence audit.** [C2_E3_Aggregate_Evidence_Only_Submission_Candidate.md](C2_E3_Aggregate_Evidence_Only_Submission_Candidate.md) is a distinct self-contained manuscript candidate restricted to source-committed aggregate statistics. It does not present the 142/142 signed-bias result or original duration-stratum values as independently verified. This candidate is **not declared journal-ready**: source provenance, bibliographic completeness and journal suitability still require assessment.
+- **Track B: full extreme-load reliability study.** [C2_E3_Extreme_Load_Reliability_Realized_Weather_Retrospective_DRAFT.md](C2_E3_Extreme_Load_Reliability_Realized_Weather_Retrospective_DRAFT.md) retains explicitly attributed earlier date-level reports. Upgrade this version only upon recovery, SHA authentication and full per-day and episode reproduction of the archived source.
+- Track A does not substitute for Track B's missing original data; neither study establishes prospective weather-vintage forecast performance, BA-mask approval, PyPSA adequacy or climate attribution.
+
 ## Decision
 
 The available source-committed aggregate evidence is sufficient to write a transparent retrospective **evidence audit** and explain a motivating SRP discrepancy. It is **not** sufficient for a paper claiming independently reproduced day-level tail-risk diagnostics, calibrated tail confidence intervals, operational warning skill, causal climate impacts, or PyPSA grid-reliability forecasts.
