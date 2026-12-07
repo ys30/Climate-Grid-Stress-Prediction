@@ -13,6 +13,29 @@ class TestManuscriptSourceConsistency(unittest.TestCase):
         self.assertGreaterEqual(result["numeric_cells_checked"],40)
         self.assertFalse(result["signed_underforecast_142_day_claim_recomputed"])
 
+    def test_source_wins_and_sensitivity_are_verified(self):
+        result=check(Path("."))
+        self.assertEqual(result["source_reported_weather_winning_folds"],33)
+        self.assertEqual(result["total_held_year_weather_calendar_comparisons"],36)
+        self.assertEqual(result["srp_ridge_original_and_filtered_weather_win_counts"],[1,3])
+        self.assertEqual(result["srp_huber_original_and_filtered_weather_win_counts"],[3,3])
+        self.assertFalse(result["individual_year_MAE_values_recomputed"])
+
+    def test_forged_source_fold_wins_are_rejected(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp)
+            for filename in (ANNUAL,PEAK,PERSIST,MANUSCRIPT):
+                dest=root/filename
+                dest.parent.mkdir(parents=True,exist_ok=True)
+                copyfile(filename,dest)
+            source=root/ANNUAL
+            data=source.read_text(encoding="utf-8")
+            self.assertIn("CISO,mean,3,2,",data)
+            source.write_text(data.replace("CISO,mean,3,2,","CISO,mean,3,3,"),
+                              encoding="utf-8")
+            with self.assertRaisesRegex(ValueError,"fold-win denominator drift"):
+                check(root)
+
     def test_modified_srp_event_cell_is_rejected(self):
         with tempfile.TemporaryDirectory() as temp:
             root=Path(temp)
