@@ -19,6 +19,18 @@ Weather-sensitive models can lower average electricity-load prediction error wit
 
 This distinction prevents a previously reported source statistic from being described as **newly independently reproduced**. The term *reliability* in the working title refers to conditional error and bias diagnostics, **not** verified operational adequacy, reserve risk, event-detection sensitivity or physical grid reliability.
 
+## Introduction and related work
+
+Reliable electricity-demand forecasts are valuable for scheduling and planning, but their quality cannot be reduced to one average error number. The electric-load-forecasting literature provides a long history of benchmark comparisons and stresses the importance of forecast evaluation design: Taylor and McSharry (2007) compared multiple short-term forecasting approaches on European load data, while Hong and Fan (2016) reviewed probabilistic load forecasting, methods of evaluation and reproducible studies. The broader GEFCom2014 synthesis (Hong et al., 2016) further emphasized probabilistic energy forecasting across load and other energy quantities. **These papers provide context, not evidence that the precise retrospective SRP contrast reported here has already been established** [1–3].
+
+Two distinctions are central to this study. First, absolute-error performance averaged over ordinary days does not determine the *sign* of errors on observed high-demand days. Forecast-accuracy metrics summarize different aspects of error distributions (Hyndman and Koehler, 2006); when decisions are asymmetric, conditional underprediction severity and forecast uncertainty should be examined explicitly. Work on proper scoring rules (Gneiting and Raftery, 2007) provides a principled foundation for the **future probabilistic forecast** study, but does not retrospectively turn the present point forecasts into calibrated distributions [4–5].
+
+Second, **realized weather reanalysis is not an issuance-time weather forecast**. ERA5 reconstructs historical atmospheric states by combining observations and model information (Hersbach et al., 2020); its use over the target test period creates a retrospective *observed-weather/hindsight* comparison, not evidence of deployable lead-time skill [6]. Separately, reported BA demand data require source auditing: the U.S. Energy Information Administration's Hourly Electric Grid Monitor documents reported regional/BA electricity-demand data and downloadable regional files [7]. Neither a published EIA series nor an ERA5 grid cell automatically validates the precise historical BA boundary/weather mask adopted in a particular analysis.
+
+Outlier sensitivity is another reason to examine estimator and source-rule choices separately. Huber's foundational robust-estimation work motivates resistance to some forms of contamination, but is **not** a guarantee that a fitted Huber load model has a lower conditional tail-error rate than Ridge or that flagged observations are erroneous [8]. Chronological held-year evaluation respects a natural deployment direction in time, but the specific temporal-validation literature cautions that cross-validation assumptions depend on the forecasting model and dependence structure (Bergmeir, Hyndman and Koo, 2018) [9]. Because 2023–2025 and the extreme strata have already been inspected here, a later blind evaluation must be independently frozen.
+
+**Research gap and contribution.** The contribution is **not** to establish that weather predicts electricity demand, that Huber is universally better, or that mean MAE fails as a general mathematical theorem. It is a carefully qualified empirical *retrospective audit* of whether broad average weather-associated MAE gains can coexist with worse **observed-extreme** performance for one estimator and a different signed-error profile for another, while explicitly tracking training-source sensitivity, episode denominators and the availability of the underlying evidence. The four-BA aggregate context makes the SRP exception visible, but the unarchived date-level predictions, nonblind selection and missing issued-forecast weather restrict interpretation and preclude an operationally validated conclusion.
+
 ## 1. Research questions and interpretation
 
 - **RQ1:** Does the average *retrospective* gain from including realized weather generalize to observed high-load days, evaluated on exactly the same original test dates?
@@ -151,6 +163,28 @@ The central, defensible result is a **mismatch between average retrospective err
 4. **Data admission:** reconcile exact EIA original hours and ERA5 spatial/weather manifests, resolve AZPS 2023 negative source data and SRP spike flags with independent operator evidence. EIA source-only 23/24 eligibility cannot unlock E3 training or E4 calibrations.
 5. **New blind sample:** 2023–2025 has been inspected. Freeze a future or truly independent held-out region/time block before fitting or choosing Huber based on the reported 2023–2025 results.
 6. **CMIP6→PyPSA:** downstream scenarios remain assumption-conditional until historical predictive calibration, BA geographic provenance and grid network input validations pass; no SSP results are claimed here.
+
+## References (verified bibliographic starting set)
+
+[1] Taylor, J. W., & McSharry, P. E. (2007). Short-term load forecasting methods: An evaluation based on European data. *IEEE Transactions on Power Systems*. [Oxford research record](https://ora.ox.ac.uk/objects/uuid:09f33435-6ddb-4fec-bab1-fc15923cecb7).
+
+[2] Hong, T., & Fan, S. (2016). Probabilistic electric load forecasting: A tutorial review. *International Journal of Forecasting*, 32(3). [Publisher record](https://www.sciencedirect.com/science/article/pii/S0169207015001508).
+
+[3] Hong, T., Pinson, P., Fan, S., Zareipour, H., Troccoli, A., & Hyndman, R. J. (2016). Probabilistic energy forecasting: Global Energy Forecasting Competition 2014 and beyond. *International Journal of Forecasting*, 32(3), 896–913. https://doi.org/10.1016/j.ijforecast.2016.02.001.
+
+[4] Hyndman, R. J., & Koehler, A. B. (2006). Another look at measures of forecast accuracy. *International Journal of Forecasting*, 22(4), 679–688. https://doi.org/10.1016/j.ijforecast.2006.03.001.
+
+[5] Gneiting, T., & Raftery, A. E. (2007). Strictly proper scoring rules, prediction, and estimation. *Journal of the American Statistical Association*, 102(477), 359–378. https://doi.org/10.1198/016214506000001437.
+
+[6] Hersbach, H., et al. (2020). The ERA5 global reanalysis. *Quarterly Journal of the Royal Meteorological Society*, 146, 1999–2049. https://doi.org/10.1002/qj.3803.
+
+[7] U.S. Energy Information Administration. *Hourly Electric Grid Monitor: About the data*. https://www.eia.gov/electricity/930-content/about.html (accessed 2026-12-06).
+
+[8] Huber, P. J. (1964). Robust estimation of a location parameter. *Annals of Mathematical Statistics*, 35(1), 73–101. https://doi.org/10.1214/aoms/1177703732.
+
+[9] Bergmeir, C., Hyndman, R. J., & Koo, B. (2018). A note on the validity of cross-validation for evaluating autoregressive time series prediction. *Computational Statistics & Data Analysis*, 120, 70–83. https://doi.org/10.1016/j.csda.2017.11.003.
+
+*Before journal submission: finalize the target journal's citation format and cross-check all final page ranges, issue numbers and author metadata against publisher records. These references are scientific context, not source authentication for the missing prediction ZIPs.*
 
 ## 7. Sources / reproducibility map
 
