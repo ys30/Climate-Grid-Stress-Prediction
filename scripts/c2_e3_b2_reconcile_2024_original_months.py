@@ -111,7 +111,7 @@ def reconcile(base,out,year=2024):
     days=366 if calendar.isleap(year) else 365
     if total!=4*days*24:
         raise ValueError("Annual four-BA source count mismatch")
-    artifact={"status":"original_EIA930_reported_D_2024_source_year_reconciled",
+    artifact={"status":"original_EIA930_reported_D_source_year_reconciled",
               "year":year,"BA_codes":list(BAS),"BA_hours":total,
               "months_verified":12,"months":checks,
               "original_publication_time_vintage_verified":False,
@@ -129,8 +129,9 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--in-dir",required=True)
     p.add_argument("--out",required=True)
+    p.add_argument("--year",type=int,default=2024)
     a=p.parse_args()
-    r=reconcile(a.in_dir,a.out)
+    r=reconcile(a.in_dir,a.out,year=a.year)
     print(json.dumps({k:v for k,v in r.items() if k!="months"},indent=2))
 if __name__=="__main__":
     main()
