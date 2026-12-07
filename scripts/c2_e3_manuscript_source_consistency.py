@@ -100,7 +100,8 @@ def check(root):
     keys=set()
     for row in rows:
         if len(row)!=5:raise ValueError("Table 4 column count")
-        ba,est=row[:2]
+        ba=row[0]
+        est=row[1].lower()
         if est not in ("ridge","huber") or ba not in ("AZPS","BPAT","CISO","SRP"):
             raise ValueError("Unknown Table 4 model")
         if (ba,est) in keys:raise ValueError("Duplicate Table 4 model")
