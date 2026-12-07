@@ -1,0 +1,50 @@
+# Paper B — verified feasibility of an independent EIA-930 × ERA5 re-execution
+
+**Checked 2026-12-07.** This report inspects repository source/data/workflow inventory, not recovered raw model data. **No new regression model has been run.**
+
+## Repository-backed facts
+
+| Evidence asset | Present | What it can and cannot support |
+|---|---|---|
+| `data/source_only/FERC714_Respondent_IDs_historical_tdeetjen_84f14fa.csv` | yes; approximately 20.6 KB | Historical FERC714 respondent lookup. Not 2020–25 BA × UTC hour demand observations. |
+| `data/source_only/PUDL_ferc714_respondent_csv_xbrl_glue_97874c2.csv` | yes; approximately 6.5 KB | FERC714 respondent crosswalk. Not original Ridge/Huber forecasts. |
+| `data/external_reference/CISO_2024_reported_DF_monthly_BA_Scorecard_2026-11-27.csv` | yes; 729 bytes | A monthly reference excerpt for one BA/year, not four-BA daily weather–demand training data. |
+| `results/source_only/` 12-row BA×target annual summary, 16-row peak-model sensitivity and six-row SRP persistent summary | yes | Source-committed aggregate evidence with automated consistency checks; not date-level prediction ledgers. |
+| `src/c2_six_year_hourly_archive.py` | yes | Builder requiring **72 actual monthly source manifests plus source CSVs** and integrity reconciliation. It expressly marks historical candidate BA geography as **not approved** and `model_training_eligible=False`. |
+| `scripts/c2_e3_source_to_joint_admission.py` | yes | Separate source-only and joint weather-demand admission gates; even candidate joint CSV-byte checks do **not** promote geographic approval, training authorization or prospective skill. |
+| `scripts/c2_e3_b_matched_estimator_contrasts.py` and `scripts/c2_e3_original_episode_day_signed_error.py` | yes | Evaluation routines that require original paired predictions; they cannot generate absent forecasts or train models. |
+
+**Conclusion:** A new four-BA numerical re-execution cannot honestly be claimed to have occurred from the data *currently committed in this repository*. The historical full-source 72-month panel was previously reported as built from real source-month ZIPs, but its necessary original complete month inputs are not in this checked repo inventory.
+
+## Github Actions artifact metadata
+
+The latest paginated GitHub Actions artifact metadata lookup enumerated **693** entries (7 pages). Available E3-named artifacts are small *aggregate crosschecks, source-status reports or manuscript figures*, not recovered original 52,392-row prediction ZIPs or a verified 7,626-row ledger. Large available archives were observed for **BPAT FERC714 source-data investigations**, which are not substitutes for the E3 four-BA demand/weather/prediction panel. Artifact names and sizes are only metadata; no claim of inspecting internal bytes of all 693 artifact archives is made.
+
+Recent E2 Wave 2/3 *status* workflows succeeded (2026-12-07), while some C2 phase/episode workflows returned `startup_failure` with zero jobs. None of these statuses imply fresh E3 model results.
+
+## Route decision and exact steps
+
+### B1: independently recover the frozen November 26 result
+
+First seek the SHA-pinned historical original experiment archives identified in [GitHub Issue #1](https://github.com/ys30/Climate-Grid-Stress-Prediction/issues/1). Re-authenticate original ZIP bytes, inspect source CSV schemas and trace normalized per-event, per-estimator pairs. Recompute the 7,626 within-estimator pair count; differentiate it from number of unique dates, matched Ridge/Huber cases and episode segments. Independently reproduce reported 142/142 SRP high-load Huber underforecast (or correct it). This validates *replication of the previously inspected descriptive study only*.
+
+### B2: separately design and execute a new original-source study
+
+1. **Acquire original data with recorded byte hashes and source timestamps:** each relevant 2020–25 EIA-930 BA hourly demand vintage and ERA5 grid/time coverage (or truly issued weather forecasts for a different prospective claim).
+2. **Verify source + temporal alignment:** UTC hour-start vs hour-ending, complete UTC days, missingness, negative demand and source-different vintage discrepancies; do not silently delete flagged AZPS observations.
+3. **Resolve geographic validity:** historical BA operating territory or defensible proxy masks with a documented admission rule. Existing candidate geography is not scientifically approved.
+4. **Freeze the independent analysis plan:** target daily peak, p95, mean; model specifications, training-year spans, outcomes and event thresholds. The already inspected 2023–25 test years cannot become blind again. Choose a genuinely uninspected evaluation period for confirmatory analysis, or label retained years development/retrospective.
+5. **Fit from original inputs:** calendar-only Ridge/Huber and realized-weather versions within exact BA×target×held-year folds; archive model prediction rows, coefficients/settings, original observed targets, timing, source anomaly flags and model-input hashes.
+6. **Reconcile denominators before interpretation:** all BA/UTC days, model fits, within-estimator calendar/weather pairs, cross-estimator common dates, persistent cold/warm/high-load episodes and overlapping categories.
+7. **Evaluate descriptive and confirmatory metrics separately:** MAE, signed bias, underforecast fraction, duration cohort and LOEO/LOYO; only calibrated uncertainty if dependence-aware methods and an untouched evaluation cohort support it.
+8. **Register new provenance/experiment identifiers:** never claim these newly trained results reproduce byte-for-byte historical Nov 26 model predictions, even if some means happen to match.
+
+A public source-only BA-year status of 23/24 is a **different gate** from E3 joint EIA×ERA5 model eligibility and does not authorize this transition.
+
+## Manuscript disposition
+
+- **Current B manuscript:** [full draft](../manuscript/C2_E3_Extreme_Load_Reliability_Realized_Weather_Retrospective_DRAFT.md), now with Sections 4.5 and 5 in logical order and the B1/B2 route distinction.
+- **Claim-level gates:** [submission readiness matrix](../manuscript/C2_E3_Submission_Readiness_and_Claim_Traceability.md).
+- **Provenance-blocked item:** [GitHub Issue #1](https://github.com/ys30/Climate-Grid-Stress-Prediction/issues/1).
+
+**Decision:** Pursue B1 first if a frozen ZIP is obtainable. If not, pursue B2 *only after* acquiring and verifying the complete model source panel and approving research geography; otherwise continue a clearly labeled aggregate evidence audit without invented new experiments. No real original ZIP was recovered by this report.
