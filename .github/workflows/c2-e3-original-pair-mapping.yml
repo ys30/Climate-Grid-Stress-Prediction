@@ -1,0 +1,24 @@
+name: C2 E3 B original paired-ledger mapping
+on:
+  push:
+    paths:
+      - 'scripts/c2_e3_map_verified_original_pairs.py'
+      - 'tests/test_c2_e3_map_verified_original_pairs.py'
+      - '.github/workflows/c2-e3-original-pair-mapping.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  synthetic-mapping-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Check one-to-one mapping and refusal of incomplete ledger
+        run: python -m unittest discover -s tests -p 'test_c2_e3_map_verified_original_pairs.py' -v
+      - name: Scope of test
+        run: |
+          echo 'Synthetic source columns only; archive-proof callback is mocked in unit tests. No original 7,626-row CSV was recovered.' >> "$GITHUB_STEP_SUMMARY"
