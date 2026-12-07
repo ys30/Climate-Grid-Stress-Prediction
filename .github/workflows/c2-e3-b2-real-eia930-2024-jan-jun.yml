@@ -1,0 +1,95 @@
+name: C2 E3 B2 REAL EIA930 four BA 2024 Jan-Jun source batches
+on:
+  push:
+    paths:
+      - '.github/workflows/c2-e3-b2-real-eia930-2024-jan-jun.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  real-source-month:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        month: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Validate reported-D month parser (UTC, leap, anomaly)
+        run: python -m unittest discover -s tests -p 'test_c2_e3_b2_acquire_real_eia930_month.py' -v
+      - name: Acquire actual complete 2024 month from four BA EIA930 reported D
+        id: acquire
+        continue-on-error: true
+        env:
+          EIA_API_KEY: ${{ secrets.EIA_API_KEY }}
+          MONTH: ${{ matrix.month }}
+        run: |
+          python -m scripts.c2_e3_b2_acquire_real_eia930_month \
+            --year 2024 --month "$MONTH" \
+            --out "outputs/c2_e3_b2_REAL_EIA930_2024_${MONTH}"
+      - name: Validate byte hashes and exact month coverage
+        if: always()
+        shell: bash
+        env:
+          MONTH: ${{ matrix.month }}
+          ACQUIRE_RESULT: ${{ steps.acquire.outcome }}
+        run: |
+          python - <<'PY'
+          import calendar,csv,hashlib,json,os,pathlib
+          month=int(os.environ['MONTH'])
+          root=pathlib.Path(f'outputs/c2_e3_b2_REAL_EIA930_2024_{month}')
+          root.mkdir(parents=True,exist_ok=True)
+          mpath=root/'MANIFEST.json'
+          check={'year':2024,'month':month,'acquire_result':os.environ['ACQUIRE_RESULT'],
+                 'source_kind':'original_EIA930_reported_D_only',
+                 'original_report_publication_vintage_verified':False,
+                 'ERA5_join_verified':False,'BA_geography_approved':False,
+                 'model_training_authorized':False,'forecast_results_produced':False}
+          if mpath.is_file():
+              m=json.loads(mpath.read_text(encoding='utf-8'))
+              csvfile=root/f'EIA930_REAL_FOUR_BA_2024-{month:02d}.csv'
+              wanted=4*calendar.monthrange(2024,month)[1]*24
+              with csvfile.open(newline='',encoding='utf-8') as stream:
+                  rows=sum(1 for _ in csv.DictReader(stream))
+              raw_shas=all(
+                  (root/f'EIA930_RAW_{ba}_2024-{month:02d}.json').is_file()
+                  and hashlib.sha256((root/f'EIA930_RAW_{ba}_2024-{month:02d}.json').read_bytes()).hexdigest()==
+                  next(v['source_raw_api_response_sha256'] for v in m['source_raw_response_checks'] if v['ba']==ba)
+                  for ba in ('AZPS','BPAT','CISO','SRP'))
+              check.update(expected_rows=wanted,actual_rows=rows,
+                           csv_sha_matches=hashlib.sha256(csvfile.read_bytes()).hexdigest()==m['source_csv_sha256'],
+                           raw_responses_sha_match=raw_shas,
+                           source_csv_sha256=m['source_csv_sha256'],
+                           missing_original_source_values=sum(v['missing_source_values'] for v in m['source_raw_response_checks']),
+                           nonpositive_original_source_values=sum(v['nonpositive_source_values'] for v in m['source_raw_response_checks']))
+          else:
+              check['reason']='Live EIA source request or integrity check failed'
+          (root/'ACQUISITION_CHECK.json').write_text(json.dumps(check,indent=2)+'\n')
+          print(json.dumps(check,indent=2))
+          PY
+      - name: Archive four original EIA API JSON responses, CSV, checks
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: c2-e3-b2-real-EIA930-2024-month-${{ matrix.month }}-source-only
+          path: outputs/c2_e3_b2_REAL_EIA930_2024_${{ matrix.month }}/
+          retention-days: 30
+          if-no-files-found: error
+      - name: Require real complete authenticated original month
+        if: always()
+        env:
+          MONTH: ${{ matrix.month }}
+        run: |
+          python - <<'PY'
+          import json,os,pathlib
+          month=int(os.environ['MONTH'])
+          j=json.loads((pathlib.Path(f'outputs/c2_e3_b2_REAL_EIA930_2024_{month}')/'ACQUISITION_CHECK.json').read_text())
+          if j['acquire_result']!='success' or j.get('actual_rows')!=j.get('expected_rows') or not j.get('csv_sha_matches') or not j.get('raw_responses_sha_match'):
+              raise SystemExit(f'2024-{month:02d} authentic four-BA EIA930 month not verified')
+          print('VERIFIED EIA930 source only',j['year'],j['month'],j['actual_rows'])
+          PY
