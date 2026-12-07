@@ -1,0 +1,72 @@
+name: C2 E3 B2 REAL EIA930 four BA full month
+on:
+  push:
+    paths:
+      - 'scripts/c2_e3_b2_acquire_real_eia930_month.py'
+      - 'tests/test_c2_e3_b2_acquire_real_eia930_month.py'
+      - '.github/workflows/c2-e3-b2-real-eia930-month.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  real-month-2024-july:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Validate monthly source parser with offline fixtures
+        run: python -m unittest discover -s tests -p 'test_c2_e3_b2_acquire_real_eia930_month.py' -v
+      - name: Fetch actual four BA reported D hourly data for 2024 July
+        id: fetch
+        continue-on-error: true
+        env:
+          EIA_API_KEY: ${{ secrets.EIA_API_KEY }}
+        run: python -m scripts.c2_e3_b2_acquire_real_eia930_month --year 2024 --month 7 --out outputs/c2_e3_b2_EIA930_REAL_2024_07
+      - name: Explain source evidence status in artifact
+        if: always()
+        env:
+          FETCH_RESULT: ${{ steps.fetch.outcome }}
+        shell: bash
+        run: |
+          python - <<'PY'
+          import os,json,pathlib
+          root=pathlib.Path('outputs/c2_e3_b2_EIA930_REAL_2024_07')
+          root.mkdir(parents=True,exist_ok=True)
+          manifest=root/'MANIFEST.json'
+          report={'fetch_outcome':os.environ['FETCH_RESULT'],
+                  'is_retrospective_original_reported_D_source':True,
+                  'real_era5_weather_join_admitted':False,
+                  'model_training_authorized':False,
+                  'forecasting_skill_claimed':False}
+          if manifest.exists():
+              j=json.loads(manifest.read_text())
+              report.update(real_data_rows=j['actual_total_ba_hours'],
+                            expected_rows=j['expected_total_ba_hours'],
+                            source_csv_sha256=j['source_csv_sha256'])
+          else:
+              report['failure_note']='No verified full-month source CSV created'
+          (root/'ACQUISITION_STATUS.json').write_text(json.dumps(report,indent=2)+'\n')
+          print(json.dumps(report,indent=2))
+          PY
+      - name: Preserve actual monthly source CSV, raw API responses and manifests
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: c2-e3-b2-real-eia930-4ba-2024-july-source-only
+          path: outputs/c2_e3_b2_EIA930_REAL_2024_07/
+          retention-days: 30
+          if-no-files-found: error
+      - name: Require real monthly data acquisition
+        if: always()
+        run: |
+          python - <<'PY'
+          import json,pathlib
+          root=pathlib.Path('outputs/c2_e3_b2_EIA930_REAL_2024_07')
+          j=json.loads((root/'ACQUISITION_STATUS.json').read_text())
+          if j['fetch_outcome']!='success' or j.get('real_data_rows')!=2976:
+              raise SystemExit('No authenticated four-BA 2024-07 2,976-hour source panel obtained')
+          print('REAL SOURCE VERIFIED: 2976 BA-hours, no weather/model evidence claimed')
+          PY
