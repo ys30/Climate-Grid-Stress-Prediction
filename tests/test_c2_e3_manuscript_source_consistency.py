@@ -31,6 +31,23 @@ class TestManuscriptSourceConsistency(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"Manuscript drift"):
                 check(root)
 
+    def test_remove_abstract_source_warning_is_rejected(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp)
+            for filename in (ANNUAL,PEAK,PERSIST,MANUSCRIPT):
+                dest=root/filename
+                dest.parent.mkdir(parents=True,exist_ok=True)
+                copyfile(filename,dest)
+            doc=root/MANUSCRIPT
+            paper=doc.read_text(encoding="utf-8")
+            marker="The two full prediction archives are currently unavailable"
+            self.assertIn(marker,paper)
+            doc.write_text(paper.replace(marker,
+                "The two full prediction archives are currently on file"),
+                encoding="utf-8")
+            with self.assertRaisesRegex(ValueError,"Abstract provenance warning missing"):
+                check(root)
+
     def test_missing_table_is_rejected(self):
         with tempfile.TemporaryDirectory() as temp:
             root=Path(temp)
