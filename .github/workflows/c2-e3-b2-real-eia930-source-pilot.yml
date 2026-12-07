@@ -1,0 +1,78 @@
+name: C2 E3 B2 REAL EIA930 four BA 24h source pilot
+on:
+  push:
+    paths:
+      - '.github/workflows/c2-e3-b2-real-eia930-source-pilot.yml'
+      - 'src/c2_eia930_probe.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  live-source-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Fetch real 24 complete UTC hours from EIA930 D for AZPS BPAT CISO SRP
+        id: real_source
+        continue-on-error: true
+        env:
+          EIA_API_KEY: ${{ secrets.EIA_API_KEY }}
+        run: |
+          python -m src.c2_eia930_probe \
+            --start 2024-07-01T01 \
+            --end 2024-07-02T00 \
+            --out outputs/c2_e3_b2_real_eia930_one_day
+      - name: Summarize actual returned source bytes or explicit failure
+        if: always()
+        shell: bash
+        env:
+          SOURCE_OUTCOME: ${{ steps.real_source.outcome }}
+        run: |
+          python - <<'PY'
+          import hashlib,json,os,pathlib
+          out=pathlib.Path('outputs/c2_e3_b2_real_eia930_one_day')
+          report=out/'e0_source_probe_report.json'
+          data=out/'eia930_probe_rows.csv'
+          summary={'stage':'B2_eia930_source_only_24h',
+                   'source_outcome':os.environ['SOURCE_OUTCOME'],
+                   'four_bas':['AZPS','BPAT','CISO','SRP'],
+                   'source_run_is_new_model_evaluation':False,
+                   'geography_approved':False,
+                   'real_era5_join_available':False,
+                   'real_model_predictions_created':False}
+          if report.is_file() and data.is_file():
+              src=json.loads(report.read_text())
+              summary.update(source_report=src,
+                  source_csv_sha256=hashlib.sha256(data.read_bytes()).hexdigest(),
+                  source_rows=sum(1 for _ in data.open())-1,
+                  source_data_complete=bool(src.get('all_ba_coverage_complete')))
+          else:
+              summary.update(source_data_complete=False,reason='live_EIA_API_request_or_validation_failed')
+          out.mkdir(parents=True,exist_ok=True)
+          (out/'EVIDENCE_BOUNDARY.json').write_text(json.dumps(summary,indent=2)+'\n')
+          print(json.dumps({k:v for k,v in summary.items() if k!='source_report'},indent=2))
+          PY
+      - name: Upload original EIA930 pilot response tables and source report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: c2-e3-b2-real-eia930-4ba-24h-source-only-not-model
+          path: outputs/c2_e3_b2_real_eia930_one_day/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Fail closed unless real 4 BA 24h source is verified
+        if: always()
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json,pathlib
+          p=pathlib.Path('outputs/c2_e3_b2_real_eia930_one_day/EVIDENCE_BOUNDARY.json')
+          d=json.loads(p.read_text())
+          if d['source_outcome']!='success' or not d['source_data_complete'] or d.get('source_rows')!=96:
+              raise SystemExit('B2 REAL EIA930 source pilot not admitted; see artifact and logs')
+          print('REAL SOURCE ONLY VERIFIED: 4 BA × 24 source hours. No ERA5 joint model eligibility.')
+          PY
