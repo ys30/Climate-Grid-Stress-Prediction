@@ -66,6 +66,33 @@ def compare(rows, *, expected_rows=EXPECTED_ORIGINAL_ROWS):
         else:
             ridge_delta=huber_delta=contrast=ridge_wx=huber_wx=None
             ridgeless=huberless=None
+        # Leave-one-source-episode-out: remove *all* its matched dates from
+        # both estimators. This is descriptive dependence sensitivity, not CI.
+        source_episode_effects=defaultdict(list)
+        for day,episode,r,h in matched:
+            source_episode_effects[(day[:4],episode)].append(
+                h["weather_minus_calendar_abs_error"]-
+                r["weather_minus_calendar_abs_error"])
+        loo=[]
+        if len(source_episode_effects)>=2:
+            all_effect=sum(sum(v) for v in source_episode_effects.values())
+            for (year,episode),values in sorted(source_episode_effects.items()):
+                remaining=n-len(values)
+                if remaining<=0:
+                    continue
+                contrast_after=(all_effect-sum(values))/remaining
+                loo.append({
+                    "year":int(year),
+                    "episode_id":episode,
+                    "excluded_matched_days":len(values),
+                    "remaining_matched_days":remaining,
+                    "remaining_huber_minus_ridge_augmentation_delta_mae_mw":
+                        contrast_after,
+                    "change_from_full_matched_contrast_mw":
+                        contrast_after-contrast,
+                    "direction_changes_from_full_matched_contrast":
+                        (contrast_after*contrast<0),
+                })
         total=n+group["ridge_only"]+group["huber_only"]
         results.append({
             "ba":ba,"target":target,"event":event,
@@ -74,8 +101,17 @@ def compare(rows, *, expected_rows=EXPECTED_ORIGINAL_ROWS):
             "ridge_only_keys":group["ridge_only"],
             "huber_only_keys":group["huber_only"],
             "matched_key_coverage_fraction":n/total,
-            "source_episode_segments_on_matched_keys":len({
-                (date[:4],episode) for date,episode,_,_ in matched}),
+            "source_episode_segments_on_matched_keys":len(source_episode_effects),
+            "matched_leave_one_episode_out":loo,
+            "max_abs_matched_episode_influence_mw":(
+                max(abs(v["change_from_full_matched_contrast_mw"]) for v in loo)
+                if loo else None),
+            "matched_leave_one_episode_out_direction_reversal_count":sum(
+                v["direction_changes_from_full_matched_contrast"] for v in loo),
+            "all_leave_one_episode_out_same_direction_as_full":(
+                not any(v["direction_changes_from_full_matched_contrast"] for v in loo)
+                if loo and contrast != 0 else None),
+            "episode_influence_is_descriptive_not_a_calibrated_interval":True,
             "ridge_delta_mae_mw_on_matched_keys":ridge_delta,
             "huber_delta_mae_mw_on_matched_keys":huber_delta,
             "huber_minus_ridge_weather_augmentation_delta_mae_mw":contrast,
