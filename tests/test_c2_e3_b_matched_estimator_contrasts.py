@@ -41,6 +41,33 @@ class TestMatchedEstimatorContrasts(unittest.TestCase):
         self.assertEqual(z["ridge_delta_mae_mw_on_matched_keys"],-5)
         self.assertEqual(z["huber_delta_mae_mw_on_matched_keys"],-7)
 
+    def test_leave_one_episode_out_reveals_sign_flip(self):
+        r=[]
+        for date in ("2024-07-01","2024-07-02"):
+            r.extend([row(date,"ridge",episode="e1",calendar=90,weather=95),
+                      row(date,"huber",episode="e1",calendar=92,weather=99)])
+        for date in ("2024-07-04","2024-07-05"):
+            r.extend([row(date,"ridge",episode="e2",calendar=90,weather=95),
+                      row(date,"huber",episode="e2",calendar=92,weather=113)])
+        z=compare(r,expected_rows=8)[0]
+        self.assertEqual(z["source_episode_segments_on_matched_keys"],2)
+        self.assertEqual(z["huber_minus_ridge_weather_augmentation_delta_mae_mw"],4)
+        self.assertEqual(len(z["matched_leave_one_episode_out"]),2)
+        self.assertEqual(z["matched_leave_one_episode_out_direction_reversal_count"],1)
+        self.assertFalse(z["all_leave_one_episode_out_same_direction_as_full"])
+        self.assertEqual(z["max_abs_matched_episode_influence_mw"],6)
+        self.assertTrue(z["episode_influence_is_descriptive_not_a_calibrated_interval"])
+
+    def test_one_episode_has_no_leave_one_out_statistic(self):
+        r=[]
+        for date in ("2024-07-01","2024-07-02"):
+            r.extend([row(date,"ridge"),row(date,"huber",calendar=92,weather=99)])
+        z=compare(r,expected_rows=4)[0]
+        self.assertEqual(z["source_episode_segments_on_matched_keys"],1)
+        self.assertEqual(z["matched_leave_one_episode_out"],[])
+        self.assertIsNone(z["max_abs_matched_episode_influence_mw"])
+        self.assertIsNone(z["all_leave_one_episode_out_same_direction_as_full"])
+
     def test_mismatched_actuals_do_not_pass_intake(self):
         r=[]
         for date in ("2024-07-01","2024-07-02"):
