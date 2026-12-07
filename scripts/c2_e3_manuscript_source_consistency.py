@@ -113,12 +113,22 @@ def check(root):
             _near(_value(displayed),expected)
             checked+=1
 
-    # Explicitly not independently verifying full archive rows and signed bias.
-    required=("7,626","52,392","not independently",
-              "not issued", "not formal")
+    # Check substantive provenance limits, not arbitrary exact prose
+    # such as "not independently": legitimate edits may say "cannot be
+    # recalculated" or "unavailable for independent reinspection".
+    abstract=text.split("## Abstract (provisional, evidence-limited)",1)[-1].split(
+        "\n## ",1)[0].lower()
+    expected_abstract_tokens=("52,392","7,626","unavailable",
+                              "cannot be recalculated","realized")
+    missing=[term for term in expected_abstract_tokens if term not in abstract]
+    if missing:
+        raise ValueError("Abstract provenance warning missing: "+str(missing))
     lowered=text.lower()
-    missing=[p for p in required if p.lower() not in lowered]
-    if missing:raise ValueError("Required caution missing: "+str(missing))
+    for warning in ("not issued-weather forecast results",
+                    "not formal calibrated confidence intervals",
+                    "historical report only"):
+        if warning not in lowered:
+            raise ValueError("Scientific limitation statement missing: "+warning)
     if "11 of 12" not in text or verification["annual_weather_mae_better_ba_target_groups"]!=11:
         raise ValueError("Annual aggregate summary count drift")
     return {
