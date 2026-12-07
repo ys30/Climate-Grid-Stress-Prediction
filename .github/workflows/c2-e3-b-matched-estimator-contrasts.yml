@@ -1,0 +1,24 @@
+name: C2 E3 B same-date Ridge Huber contrast tests
+on:
+  push:
+    paths:
+      - 'scripts/c2_e3_b_matched_estimator_contrasts.py'
+      - 'tests/test_c2_e3_b_matched_estimator_contrasts.py'
+      - '.github/workflows/c2-e3-b-matched-estimator-contrasts.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  synthetic-matched-date-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Test common-date pairing and unequal estimator coverage
+        run: python -m unittest discover -s tests -p 'test_c2_e3_b_matched_estimator_contrasts.py' -v
+      - name: Provenance boundary
+        run: |
+          echo 'Synthetic contract test only. Frozen original prediction archives have not been recovered; no new Ridge/Huber day-level empirical result is asserted.' >> "$GITHUB_STEP_SUMMARY"
