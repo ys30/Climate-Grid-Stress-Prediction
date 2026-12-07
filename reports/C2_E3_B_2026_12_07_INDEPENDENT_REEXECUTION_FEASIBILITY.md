@@ -48,3 +48,11 @@ A public source-only BA-year status of 23/24 is a **different gate** from E3 joi
 - **Provenance-blocked item:** [GitHub Issue #1](https://github.com/ys30/Climate-Grid-Stress-Prediction/issues/1).
 
 **Decision:** Pursue B1 first if a frozen ZIP is obtainable. If not, pursue B2 *only after* acquiring and verifying the complete model source panel and approving research geography; otherwise continue a clearly labeled aggregate evidence audit without invented new experiments. No real original ZIP was recovered by this report.
+
+## B2 acquisition attempt: live EIA-930 four-BA source pilot
+
+**Initiated 2026-12-07:** GitHub Actions [run #47927736926](https://github.com/ys30/Climate-Grid-Stress-Prediction/actions/runs/47927736926), workflow `.github/workflows/c2-e3-b2-real-eia930-source-pilot.yml`, directly runs existing `src/c2_eia930_probe.py` against the EIA API v2 `electricity/rto/region-data/data` endpoint. It requests **four BAs × 24 hour-ending UTC periods** from `2024-07-01T01` through `2024-07-02T00`, for *reported demand D only*. The pilot is source-only and uses an already inspected historical date for acquisition diagnostics—not a model-test result.
+
+On successful live retrieval, the action uploads the actual 96 BA-hour API data rows and per-BA source response hashes, duplicate/missing/nonfinite checks, provenance manifest and explicit no-ERA5/no-model-admission labels as a short-retention artifact. An absent API key, provider failure, missing periods, or any BA coverage gap causes the run to **fail closed** after preserving its diagnostics where possible. It does not silently fill missing demand.
+
+At manuscript-update time the new run was **queued; no actual API-returned observations were yet confirmed**. The artifact, when/if published, must be read and checks independently verified before claiming EIA-930 source recovery. This 24-hour D-only pilot is far short of the 72 months of authentic four-BA source panel needed for full B2 model re-execution; it does not validate candidate-area ERA5 geography or weather vintage.
