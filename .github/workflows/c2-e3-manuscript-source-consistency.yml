@@ -1,0 +1,30 @@
+name: C2 E3 manuscript source consistency
+on:
+  push:
+    paths:
+      - 'manuscript/C2_E3_Extreme_Load_Reliability_Realized_Weather_Retrospective_DRAFT.md'
+      - 'results/source_only/C2_2026_11_26_HUBER_VS_RIDGE_SOURCE_IMMUTABLE_DAILY_PEAK_RETROSPECTIVE.csv'
+      - 'results/source_only/C2_2026_11_26_SRP_PERSISTENT_PEAK_HUBER_RIDGE.csv'
+      - 'results/source_only/C2_FOUR_BA_2023_2025_RETROSPECTIVE_EXPANDING_YEAR_WEATHER_VS_CALENDAR_MAE_SUMMARY.csv'
+      - 'scripts/c2_e3_manuscript_source_consistency.py'
+      - 'tests/test_c2_e3_manuscript_source_consistency.py'
+      - '.github/workflows/c2-e3-manuscript-source-consistency.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify-paper-numbers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Check all auditable manuscript cells against actual committed data
+        run: python -m unittest discover -s tests -p 'test_c2_e3_manuscript_source_consistency.py' -v
+      - name: Print audit scope
+        run: python -m scripts.c2_e3_manuscript_source_consistency --root .
+      - name: Explicit limits
+        run: |
+          echo 'This checks real aggregate tables and wording, NOT unrecovered daily predictions, confidence intervals or operational skill.' >> "$GITHUB_STEP_SUMMARY"
