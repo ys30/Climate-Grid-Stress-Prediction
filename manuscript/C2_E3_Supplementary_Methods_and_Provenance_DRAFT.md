@@ -106,3 +106,9 @@ python -m scripts.c2_e3_b_matched_estimator_contrasts \\
   --sha256 <exact_sha256_of_that_csv> \\
   --out results/e3_recovery/b_matched_estimator_diagnostics.json
 ```
+
+### S7.1 Held-year common-support diagnostics (2026-12-07)
+
+The matched-date Ridge/Huber B analysis now additionally stratifies **the exact intersection of model/date/event keys by historical test year**, reporting each year's matched-day count and Ridge and Huber within-estimator weather-minus-calendar MAE deltas. It performs leave-one-test-year-out (LOYO) sensitivity by removing *both estimators' records for that year* and recomputing the descriptive cross-estimator contrast on all remaining matched days. This addresses a different fragility from LOEO: a single inspected test year may drive an apparent overall pattern even if no single episode does.
+
+Annual matched-event-stratum MAE here is **day-weighted within the selected event cohort**, not the previously committed arithmetic mean of three whole-year held-year MAEs. The original years 2023–2025 are all inspected, and these stratifications remain descriptive with **no independent test or calibrated confidence interval**. New year-level numerical results cannot be claimed before authenticated original per-day records are recovered and reconciled. Synthetic tests cover opposite-signed year strata and year deletion.
