@@ -58,6 +58,34 @@ class TestMatchedEstimatorContrasts(unittest.TestCase):
         self.assertEqual(z["max_abs_matched_episode_influence_mw"],6)
         self.assertTrue(z["episode_influence_is_descriptive_not_a_calibrated_interval"])
 
+    def test_held_year_strata_and_deletion_use_identical_days(self):
+        records=[]
+        for year,dates,huber_w in (
+            (2023,("2023-07-01","2023-07-02"),99),
+            (2024,("2024-07-01","2024-07-02"),113),
+        ):
+            for day in dates:
+                records.extend([
+                    row(day,"ridge",episode="e",calendar=90,weather=95),
+                    row(day,"huber",episode="e",calendar=92,weather=huber_w),
+                ])
+        out=compare(records,expected_rows=8)[0]
+        self.assertEqual([v["year"] for v in out["matched_year_strata"]],[2023,2024])
+        self.assertEqual([v["matched_days"] for v in out["matched_year_strata"]],[2,2])
+        self.assertEqual(
+            [v["huber_minus_ridge_delta_mae_mw"] for v in out["matched_year_strata"]],
+            [-2,10],
+        )
+        self.assertEqual(
+            [v["remaining_huber_minus_ridge_delta_mae_mw"]
+             for v in out["leave_one_test_year_out"]],[10,-2],
+        )
+        self.assertEqual(
+            [v["direction_reversal_vs_full"] for v in out["leave_one_test_year_out"]],
+            [False,True],
+        )
+        self.assertTrue(out["cross_year_heterogeneity_is_descriptive"])
+
     def test_one_episode_has_no_leave_one_out_statistic(self):
         r=[]
         for date in ("2024-07-01","2024-07-02"):
