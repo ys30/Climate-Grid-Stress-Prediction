@@ -226,6 +226,7 @@ The central, defensible result is a **mismatch between average retrospective err
 
 ## 7. Sources / reproducibility map
 
+- [Submission-readiness and claim-to-source traceability matrix](C2_E3_Submission_Readiness_and_Claim_Traceability.md) (P0/P1 evidence gates; current submission blockers).
 - [Supplementary Methods, estimands and source-provenance checklist](C2_E3_Supplementary_Methods_and_Provenance_DRAFT.md) (working draft; no recovered original per-day ZIP).
 - [Previous 72 held-year score evidence](../reports/C2_2026_11_26_FOUR_BA_ACTUAL_72_EXPANDING_YEAR_RETROSPECTIVE_TEST_SCORES.md).
 - [Previous actual test-day Huber/Ridge event audit](../reports/C2_2026_11_26_FOUR_BA_EXTREME_EVENT_HUBER_RIDGE_ACTUAL_TEST_DAY_AUDIT.md).
