@@ -176,3 +176,22 @@ python -m scripts.c2_e3_extract_verified_original_member \\
 ```
 
 This is a prerequisite for defensible schema normalization, not yet a normalized event-day dataset or new empirical result. The command still cannot recover an original ZIP that is absent and continues to state `original_to_normalized_schema_mapping_verified=false`. Synthetic regression tests cover changed exported bytes and altered manifests.
+
+## December 7: safely inventorying the nested original archive
+
+The third SHA-pinned original `C2_20261126_Four_BA_Persistent_Event_Paired_Weekblock_Audit.zip` may hold a nested prediction ZIP. After a physical copy is located, authenticate the **outer** original by running the frozen archive intake; it must match the registered `e8b38e7402eab3808b9518587e01f8ec511927176671231d8a4e051d9e93dc5f` digest. Use the outer inventory's exact inner ZIP member path, not a guessed basename.
+
+```bash
+python -m scripts.c2_e3_original_prediction_archive_intake \\
+  --archive /path/to/recovered_outer_bundle.zip \\
+  --out results/e3_recovery/outer_original_inventory.json
+
+python -m scripts.c2_e3_inventory_frozen_nested_archive \\
+  --archive /path/to/recovered_outer_bundle.zip \\
+  --member 'ACTUAL/INNER_MEMBER_PATH.zip' \\
+  --out results/e3_recovery/inner_original_inventory.json
+```
+
+The second command validates the frozen parent ZIP, restricts nested decompression size, rejects unsafe or duplicate nested members and encrypted/symlink members, checks inner CRC and inventories nested CSVs with their row counts and SHA-256. It **does not extract any nested member to disk**, does not recursively trust additional nested layers, and cannot by itself attest to model training, the claimed 52,392 original model rows or 7,626 paired episode-day rows. A matching count identifies only a possible CSV candidate, not a certified prediction ledger. Any source-to-normalized mapping and later signed-error calculations require a separate documented, byte-preserving lineage chain.
+
+Until a real frozen ZIP is found, the CI for this code verifies **synthetic safety contracts only**; no empirical source recovery is claimed. If the outer ZIP remains unavailable, these commands cannot reproduce historical data. The third frozen SHA expands the search scope rather than solving the data gap.
