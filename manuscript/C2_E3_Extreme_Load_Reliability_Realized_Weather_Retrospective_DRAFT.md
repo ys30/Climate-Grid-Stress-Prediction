@@ -2,7 +2,7 @@
 
 # When better average load prediction does not ensure reliable extreme-load performance: retrospective evidence from four Western U.S. balancing authorities
 
-**Status as of 2026-12-06:** SOURCE-SUPPORTED RETROSPECTIVE WORKING DRAFT; **not** a new blind model evaluation, operational forecast, validated climate-change attribution, or future PyPSA result.
+**Status as of 2026-12-07:** SOURCE-SUPPORTED RETROSPECTIVE WORKING DRAFT; **not** a new blind model evaluation, operational forecast, validated climate-change attribution, or future PyPSA result.
 
 ## Abstract (provisional, evidence-limited)
 
@@ -185,14 +185,6 @@ The interpretation is restricted by (i) **observed-weather hindsight information
 
 The order of scientific priority is: restore and hash-verify an original daily prediction ZIP; link extracted source bytes to normalized within-estimator paired rows; reconcile original source flags and independent BA-day/episode denominators; recalculate daily signed-error and duration contrasts; and only then design a newly frozen, issued-weather forecast-vintage evaluation. Each step resolves a distinct evidentiary gap, and passing a synthetic contract test resolves none of the empirical-source gaps.
 
-## 5. Conclusions
-
-Across four Western U.S. BAs, previously published, chronologically held-year **retrospective** summaries show lower mean daily-load MAE after adding realized candidate-area ERA5 in **11 of 12 BA×target annual groups**. This broad average pattern does not imply uniform benefit in extreme-demand conditions. In SRP daily peak demand, the original Ridge weather specification has **higher** annual mean MAE (+15.178 MW versus its own calendar comparator), whereas the Huber weather specification has **lower** MAE (−83.403 MW). Within a different, retrospectively selected persistent high-load cohort, the corresponding day-weighted contrasts are +156.420 and −290.978 MW. These source-summary contrasts are independently cross-checked; the earlier report's all-day conditional underprediction result is **not** independently reproducible from the available aggregates.
-
-The central, defensible result is a **mismatch between average retrospective error improvement and conditional extreme-event error**, together with substantial estimator and training-source sensitivity. It does **not** establish operational forecast reliability, calibration, model superiority on a blind test, climate-change causality or any future PyPSA scenario result. Recovering the archived original prediction rows and independently testing issued-weather forecasts are essential before stronger conclusions.
-
----
-
 ### 4.5 Matched-date comparison as a required next analysis for the full B paper
 
 The published aggregate source rows show opposite-signed SRP weather-minus-calendar MAE changes for Ridge versus Huber, but those per-estimator summary rows alone do **not** prove the two estimators were evaluated on identical original event-day keys. The new recoverable-source analysis `scripts/c2_e3_b_matched_estimator_contrasts.py` defines a common-support contrast only for exact matches on **BA × UTC date × daily target × event category**, after checking that the source observation, event episode ID and source flag agree. It explicitly counts Ridge-only and Huber-only keys; neither type may be imputed into a paired comparison. For each retained day the cross-estimator quantity is
@@ -205,6 +197,22 @@ The published aggregate source rows show opposite-signed SRP weather-minus-calen
 where `H` and `R` denote the Huber and Ridge estimators. This is a **difference of descriptive within-estimator absolute-error improvements on identical observed days**, not an estimator causal effect or an issued-weather forecast comparison. It must be accompanied by the fraction of eligible BA/date/target/event keys with *both* models, and by the exact number of source-defined episode segments retained after matching. One episode may appear across dates and overlapping event categories, so segment counts remain descriptive rather than independently validated meteorological event counts.
 
 When an original frozen ZIP has been recovered and a row-by-row normalized ledger independently sourced, the analysis may run with a pin to the normalized ledger SHA-256. Merely hashing a user-supplied normalized CSV does not confer frozen-source authenticity. The 7,626 historical within-estimator rows do **not** imply 7,626 cross-estimator matched days. **No new original-data Ridge–Huber matched-date contrast is reported in this draft**; the new program currently has synthetic contract tests only.
+
+## 5. Conclusions
+
+Across four Western U.S. BAs, previously published, chronologically held-year **retrospective** summaries show lower mean daily-load MAE after adding realized candidate-area ERA5 in **11 of 12 BA×target annual groups**. This broad average pattern does not imply uniform benefit in extreme-demand conditions. In SRP daily peak demand, the original Ridge weather specification has **higher** annual mean MAE (+15.178 MW versus its own calendar comparator), whereas the Huber weather specification has **lower** MAE (−83.403 MW). Within a different, retrospectively selected persistent high-load cohort, the corresponding day-weighted contrasts are +156.420 and −290.978 MW. These source-summary contrasts are independently cross-checked; the earlier report's all-day conditional underprediction result is **not** independently reproducible from the available aggregates.
+
+The central, defensible result is a **mismatch between average retrospective error improvement and conditional extreme-event error**, together with substantial estimator and training-source sensitivity. It does **not** establish operational forecast reliability, calibration, model superiority on a blind test, climate-change causality or any future PyPSA scenario result. Recovering the archived original prediction rows and independently testing issued-weather forecasts are essential before stronger conclusions.
+
+---
+
+### Two mutually distinct routes for finishing full B
+
+**Route B1: original-experiment recovery.** Locate any of the three historically SHA-pinned original ZIPs; verify source member integrity, original source-to-normalized schema mapping, and all within-estimator calendar/weather pairs. Replicate the historical 7,626 pair / 52,392 model-row claims and the SRP signed-error and duration assertions. This route replicates an **already inspected** retrospective experiment; it does not create a blind test or validate weather available at forecast issuance.
+
+**Route B2: independently rerun a new study from original source observations.** The repository currently commits only two FERC714 lookup/reference CSVs under `data/source_only/` and one CISO 2024 monthly reference CSV under `data/external_reference/`, not a complete BA×UTC-hour EIA-930 demand and ERA5 joined modeling panel. The existing `src/c2_six_year_hourly_archive.py` requires **72 authentic monthly source manifests and their source CSVs**, and rejects training authorization for its candidate historical geographic proxy. Thus B2 requires new verified source acquisition, source-time/geography qualification, frozen feature definitions, independently checked training and held-out prediction ledgers, and all cohort/episode recomputations. B2 outputs must be given **new study/provenance IDs** and must never be labeled a reproduction of the missing November 26 ZIPs. Because 2023–2025 have been inspected, reusing them cannot establish an untouched blind evaluation.
+
+**Decision gate.** Do not run or claim a fresh four-BA full B empirical model from summary CSVs or FERC714 respondent lookup tables alone. The available repository data support aggregate audits and a transparent feasibility assessment, not first-principles replication. Source-only BA-year quality checks (23/24) do not authorize EIA×ERA5 geography or training use. Both routes require additional authentic data.
 
 ## 6. Critical remaining experiments and decisions
 
