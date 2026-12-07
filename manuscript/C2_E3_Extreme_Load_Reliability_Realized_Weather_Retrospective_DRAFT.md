@@ -84,6 +84,8 @@ A reproducible per-day reanalysis requires recovering either frozen original ZIP
 
 The original chronological held-year scoring reported weather-model MAE improvements for 33/36 individual BA×target×test-year pairs. The source-committed *arithmetic means across three years* improve in 11/12 BA×target groups. These are different denominators: **33/36 folds is not 11/12 aggregate groups**. The exception in the aggregate summaries is SRP daily peak Ridge. Table 1 preserves the original year-average MAEs, which are unweighted means of yearly MAEs, not necessarily the day-weighted overall MAE.
 
+**Table 1.** Original Ridge daily-peak held-year MAE averaged equally across the 2023, 2024 and 2025 test years. All values are MW; source table rounded to one decimal. Negative ΔMAE means lower error with *realized* weather; these are **not issued-weather forecast results**.
+
 | BA | Daily peak calendar Ridge MAE (MW) | Daily peak realized-weather Ridge MAE (MW) | ΔMAE weather−calendar (MW) |
 |---|---:|---:|---:|
 | AZPS | 612.7 | 500.8 | −111.9 |
@@ -95,14 +97,16 @@ The separately committed six-decimal Ridge/Huber peak results confirm SRP's orig
 
 ### 3.2 SRP high observed-load persistence, conditional scoring
 
-| Subgroup | Independent episodes | Event days | Ridge ΔMAE (MW) | Huber ΔMAE (MW) |
+**Table 2.** Previously reported SRP observed-high-load duration groups. Episode counts are distinct original within-year segments, **not proof of statistically independent events**. The historical per-day ZIP is unavailable for re-audit; all ΔMAE values are conditional, selected-day-weighted summaries.
+
+| Subgroup | Source episode segments | Event days | Ridge ΔMAE (MW) | Huber ΔMAE (MW) |
 |---|---:|---:|---:|---:|
 | SRP observed high-load persistence, all lengths | 19 | 142 | **+156.420** | **−290.978** |
 | Duration 2–3 days | 8 | 17 | +202.05 | −342.73 |
 | Duration 4–7 days | 5 | 27 | +174.50 | −257.43 |
 | Duration >=8 days | 6 | 98 | +143.52 | −291.24 |
 
-The 2–3/4–7/>=8-day duration contrasts come from the independent previously executed episode-duration audit, not this turn's new computation. Episode count, rather than event-day count, is the relevant clustering unit for uncertainty. For example, the 98 days in the >=8-day subgroup arise from only six independent original episode segments. The original full per-day evidence additionally reported underforecast on **100% of these 142 observed-high-load event days** for Huber+realized-weather, and similarly 100% for Huber calendar. That signed-error claim is **not derivable from the GitHub-committed aggregate MAE CSVs alone**; it must remain attributed to the separate prior date-level audit until its complete frozen prediction archive is re-imported and independently reconciled.
+The 2–3/4–7/>=8-day duration contrasts come from the previously executed, separate episode-duration audit, not this turn's new computation. Source-defined episode segments provide a more defensible initial clustering unit than individual days, but independence of episodes is not established. For example, the 98 days in the >=8-day subgroup arise from only six independent original episode segments. The original full per-day evidence additionally reported underforecast on **100% of these 142 observed-high-load event days** for Huber+realized-weather, and similarly 100% for Huber calendar. That signed-error claim is **not derivable from the GitHub-committed aggregate MAE CSVs alone**; it must remain attributed to the separate prior date-level audit until its complete frozen prediction archive is re-imported and independently reconciled.
 
 The different full-year and observed-extreme cohorts are overlapping but **not interchangeable statistical denominators**. Do not subtract the two tables to estimate an interaction, causal effect, forecast skill gain or external uncertainty interval.
 
@@ -110,7 +114,9 @@ The different full-year and observed-extreme cohorts are overlapping but **not i
 
 The committed original SRP peak *persistent-event* summary permits a second, different question from the 2023–2025 annual mean-MAE table: whether the same fitted estimator's realized-weather augmentation improves loss **within previously selected persistent event cohorts**. The following source summaries are day-weighted within cohort, and compare the same estimator's paired weather and calendar predictions. They **do not** compare Ridge against Huber on identical estimated losses as a formal model-selection experiment.
 
-| Retrospectively identified SRP persistent category | Days | Episodes | Ridge ΔMAE MW | Huber ΔMAE MW |
+**Table 3.** Source-committed SRP peak conditional event-category summaries, compared **within each estimator**. The cold, warm and observed-high-load categories may share physical dates; episode counts are descriptive segments, not independent test replicates.
+
+| Retrospectively identified SRP persistent category | Days | Source episode segments | Ridge ΔMAE MW | Huber ΔMAE MW |
 |---|---:|---:|---:|---:|
 | Cold temperature tail | 95 | 31 | **−266.066** | **−206.447** |
 | Warm temperature tail | 130 | 33 | **+294.857** | **−266.567** |
@@ -133,6 +139,8 @@ The [successful original-source aggregate crosscheck workflow #47571046703](http
 ### 3.5 Source-flagged *training* sensitivity: a major SRP Ridge sign reversal
 
 An additional original committed 2026-11-26 experiment compared the previously fitted **original training** specification with a separate `exclude_source_flagged_training_sensitivity` specification. Importantly, this changes the training sample only: it is **not** an observed source-correction, removal of test-set anomalies, matching causal intervention, or certified alternative training policy. We report the source-only held-year **mean of yearly MAEs** and the same-estimator weather-minus-calendar differences below.
+
+**Table 4.** Original peak-load source-flagged-*training-only* sensitivity. ΔMAE is weather minus calendar, averaged across held-out years; the sensitivity column is the change in that contrast between two separately fitted training specifications. **This is not test-row deletion or a causal intervention.** Values are rounded to three decimals.
 
 | BA | Estimator | Original training ΔMAE MW | Exclude source-flagged training ΔMAE MW | Sensitivity change MW |
 |---|---|---:|---:|---:|
