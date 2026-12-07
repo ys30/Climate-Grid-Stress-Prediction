@@ -13,6 +13,17 @@ class TestArchiveIntake(unittest.TestCase):
         with zipfile.ZipFile(self.file,"w",compression=zipfile.ZIP_DEFLATED) as z:
             z.writestr("predictions.csv","ba,date,actual,prediction\nSRP,2024-01-01,10,9\n")
         self.sha=hashlib.sha256(self.file.read_bytes()).hexdigest()
+    def test_third_historical_outer_bundle_is_pinned_not_recovered(self):
+        from scripts.c2_e3_original_prediction_archive_intake import EXPECTED
+        name="C2_20261126_Four_BA_Persistent_Event_Paired_Weekblock_Audit.zip"
+        self.assertEqual(
+            EXPECTED[name],
+            "e8b38e7402eab3808b9518587e01f8ec511927176671231d8a4e051d9e93dc5f")
+        # Merely listing a third historical digest must never let unrelated
+        # local fixtures pass the true-source archive admission gate.
+        with self.assertRaisesRegex(ValueError,"Frozen archive SHA-256 mismatch"):
+            verify(self.file)
+
     def test_fixture_inventory_not_empirical(self):
         r=verify(self.file,expected_sha=self.sha,allow_fixture=True)
         self.assertEqual(r["csv_candidates"][0]["rows"],1)
