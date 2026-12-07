@@ -193,6 +193,19 @@ The central, defensible result is a **mismatch between average retrospective err
 
 ---
 
+### 4.5 Matched-date comparison as a required next analysis for the full B paper
+
+The published aggregate source rows show opposite-signed SRP weather-minus-calendar MAE changes for Ridge versus Huber, but those per-estimator summary rows alone do **not** prove the two estimators were evaluated on identical original event-day keys. The new recoverable-source analysis `scripts/c2_e3_b_matched_estimator_contrasts.py` defines a common-support contrast only for exact matches on **BA × UTC date × daily target × event category**, after checking that the source observation, event episode ID and source flag agree. It explicitly counts Ridge-only and Huber-only keys; neither type may be imputed into a paired comparison. For each retained day the cross-estimator quantity is
+
+\[
+\delta_i = \left(|\hat y^{(W)}_{i,H}-y_i|-|\hat y^{(C)}_{i,H}-y_i|\right)
+-\left(|\hat y^{(W)}_{i,R}-y_i|-|\hat y^{(C)}_{i,R}-y_i|\right),
+\]
+
+where `H` and `R` denote the Huber and Ridge estimators. This is a **difference of descriptive within-estimator absolute-error improvements on identical observed days**, not an estimator causal effect or an issued-weather forecast comparison. It must be accompanied by the fraction of eligible BA/date/target/event keys with *both* models, and by the exact number of source-defined episode segments retained after matching. One episode may appear across dates and overlapping event categories, so segment counts remain descriptive rather than independently validated meteorological event counts.
+
+When an original frozen ZIP has been recovered and a row-by-row normalized ledger independently sourced, the analysis may run with a pin to the normalized ledger SHA-256. Merely hashing a user-supplied normalized CSV does not confer frozen-source authenticity. The 7,626 historical within-estimator rows do **not** imply 7,626 cross-estimator matched days. **No new original-data Ridge–Huber matched-date contrast is reported in this draft**; the new program currently has synthetic contract tests only.
+
 ## 6. Critical remaining experiments and decisions
 
 1. **Restore full date-level prediction ledger from frozen original ZIP:** `C2_Four_BA_20261126_EventStratified_Ridge_Huber_RealSource_Backtest.zip` (SHA-256 `c2b786d98a9f63043516aedd7144aa2600e2bac1613852597b27c2d0199f2d5e`) and/or `C2_20261126_Persistent_Event_Duration_Signed_Error_Repro.zip` (SHA-256 `ddfd96bde7405a2ea9b28fa9df9cae4897739440614227704f0b246b34b9e0d8`). Confirm CRC, exact SHA, source label uniqueness, paired sample denominators, complete source hashes and event labels; do not create synthetic missing predictions. The original archives are documented in prior reports but were **not discovered among current GitHub Actions run artifacts** in this turn.
