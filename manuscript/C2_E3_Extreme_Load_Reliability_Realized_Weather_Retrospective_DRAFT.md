@@ -56,15 +56,15 @@ A source-flagged-training sensitivity used a second training rule excluding reco
 
 ### 2.3 Evaluation estimands
 
-For a fixed BA, target, original fitted estimator and eligible historical test-day observation \\(i\\), let \\(y_i\\) be observed demand, \\(\\hat y^{(C)}_i\\) the calendar prediction and \\(\\hat y^{(W)}_i\\) the prediction using calendar plus realized weather. Define the *within-estimator* paired absolute-error contrast
+For a fixed BA, target, original fitted estimator and eligible historical test-day observation \(i\), let \(y_i\) be observed demand, \(\hat y^{(C)}_i\) the calendar prediction and \(\hat y^{(W)}_i\) the prediction using calendar plus realized weather. Define the *within-estimator* paired absolute-error contrast
 
-\\[
-d_i = |\\hat y^{(W)}_i-y_i| - |\\hat y^{(C)}_i-y_i|.
-\\]
+\[
+d_i = |\hat y^{(W)}_i-y_i| - |\hat y^{(C)}_i-y_i|.
+\]
 
-Negative \\(d_i\\) indicates smaller weather-augmented absolute error on that paired observation. For an eligible cohort \\(G\\), the day-weighted conditional contrast is \\(\\Delta\\mathrm{MAE}_G=|G|^{-1}\\sum_{i\\in G}d_i\\). By contrast, the original annual source summaries report the **arithmetic mean of three held-year MAEs**, giving each test year equal weight; these figures cannot be silently substituted for pooled daily MAE when the numbers of eligible days differ.
+Negative \(d_i\) indicates smaller weather-augmented absolute error on that paired observation. For an eligible cohort \(G\), the day-weighted conditional contrast is \(\Delta\mathrm{MAE}_G=|G|^{-1}\sum_{i\in G}d_i\). By contrast, the original annual source summaries report the **arithmetic mean of three held-year MAEs**, giving each test year equal weight; these figures cannot be silently substituted for pooled daily MAE when the numbers of eligible days differ.
 
-The signed weather-model error is \\(e_i^{(W)}=\\hat y_i^{(W)}-y_i\\). We define conditional underforecast fraction \\(U_G=|G|^{-1}\\sum_{i\\in G}\\mathbf{1}(e_i^{(W)}<0)\\), and severity conditional on underforecast as the mean of \\(-e_i^{(W)}\\) over negatively signed errors. **An MAE contrast does not identify the underforecast fraction**, because absolute errors suppress sign.
+The signed weather-model error is \(e_i^{(W)}=\hat y_i^{(W)}-y_i\). We define conditional underforecast fraction \(U_G=|G|^{-1}\sum_{i\in G}\mathbf{1}(e_i^{(W)}<0)\), and severity conditional on underforecast as the mean of \(-e_i^{(W)}\) over negatively signed errors. **An MAE contrast does not identify the underforecast fraction**, because absolute errors suppress sign.
 
 ### 2.4 Persistent events, sample dependence and selection
 
