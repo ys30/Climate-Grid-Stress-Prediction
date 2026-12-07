@@ -215,3 +215,21 @@ python -m scripts.c2_e3_extract_verified_nested_csv \\
 The program repeats parent frozen-SHA checks, nested ZIP member safety/CRC and nested CSV digest validation, writes unchanged source CSV bytes and creates `.nested-source.json` with the parent archive name/hash, nested ZIP path/hash, original CSV path/hash/row count and explicit **unverified normalized mapping / unverified model outcomes** declarations. Re-verification repeats the comparison against the actual frozen-parent bytes and rejects modified source CSV or manifest; matching filename, row count or a standalone checksum is not sufficient. No original ZIP has been supplied to this CI, so tests only use synthetic archives.
 
 **Remaining hard bridge:** inspect authentic extracted CSV columns, produce a reviewed source-to-normalized 7,626-pair mapping preserving observed values, flags and model identities, reconcile complete source-row denominators, and only then run episode signed-bias, same-date Ridge/Huber, LOEO and LOYO routines. Do not promote an extract to an empirical prediction ledger simply because its candidate row count matches.
+
+## December 7: source-row-preserving normalized original paired-ledger mapping
+
+After the **frozen original ZIP was actually located**, an original CSV was extracted and its source manifest was reverified against that ZIP (either direct-member `.source.json` or nested-member `.nested-source.json`), the next action is to **inspect the original column headers** and create a manually reviewed mapping. The mapping file must have JSON keys `mapping_version`, `reviewed_one_row_per_within_estimator_pair` (boolean `true` only after original schema review), and `source_columns`, an exact 10-key normalized-column-to-original-column dictionary. No source column may be reused to manufacture two different required fields. The original source CSV must already contain **7,626 within-estimator, weather/calendar paired event-day rows**. This module does not pivot, join or guess pairs from a 52,392-row per-model prediction ledger.
+
+```bash
+python -m scripts.c2_e3_map_verified_original_pairs \\
+  --archive /path/to/actual_frozen_original.zip \\
+  --source-csv results/e3_recovery/extracted_original.csv \\
+  --mapping /path/to/reviewed_original_column_map.json \\
+  --out results/e3_recovery/normalized_verified_7626_pairs.csv
+```
+
+Before writing data, the program re-verifies the original parent ZIP hash, exported original CSV and companion original-source manifest, checks exact expected row count, requires complete one-to-one column mapping, and applies the existing strict normalized validator (episode contiguity, source-observed consistency, signed-error finiteness, original flags, and source-duplicated predictions). It writes an unchanged-row-order normalized CSV plus `.lineage.json` containing archive, original source, mapping and normalized digests; it drops **zero rows**. **Test fixtures mock original-archive verification; CI does not prove these historical records were recovered or mapped.**
+
+After the real source has passed this gate, supply the normalized CSV's new SHA-256 as the `--sha256` argument to `scripts.c2_e3_original_episode_day_signed_error` and `scripts.c2_e3_b_matched_estimator_contrasts`. This mapping procedure is deliberately limited to the already paired ledger; **if source prediction rows must first be joined or pivoted, no reconstruction claim is authorized and a separately reviewed source-level pairing procedure is needed**.
+
+The original experiment remains a previously inspected, realized-weather retrospective comparison, not a blind operational test or a prospective PyPSA adequacy forecast.
