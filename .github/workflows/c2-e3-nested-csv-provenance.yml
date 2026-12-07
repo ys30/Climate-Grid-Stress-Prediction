@@ -1,0 +1,24 @@
+name: C2 E3 B nested source CSV provenance
+on:
+  push:
+    paths:
+      - 'scripts/c2_e3_extract_verified_nested_csv.py'
+      - 'tests/test_c2_e3_extract_verified_nested_csv.py'
+      - '.github/workflows/c2-e3-nested-csv-provenance.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  synthetic-provenance-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Verify extraction/re-verification and tamper resistance
+        run: python -m unittest discover -s tests -p 'test_c2_e3_extract_verified_nested_csv.py' -v
+      - name: Evidence scope
+        run: |
+          echo 'Synthetic provenance contract only. No original frozen ZIP is available in this run and no model data have been independently reproduced.' >> "$GITHUB_STEP_SUMMARY"
