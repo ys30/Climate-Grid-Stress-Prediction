@@ -15,6 +15,8 @@
 | `C2_Four_BA_20261126_EventStratified_Ridge_Huber_RealSource_Backtest.zip` | `c2b786d98a9f63043516aedd7144aa2600e2bac1613852597b27c2d0199f2d5e` | original event-stratified Ridge/Huber reproducibility, including 52,392 model prediction rows |
 | `C2_20261126_Persistent_Event_Duration_Signed_Error_Repro.zip` | `ddfd96bde7405a2ea9b28fa9df9cae4897739440614227704f0b246b34b9e0d8` | original episode-duration signed errors and 7,626 paired episode-day rows |
 
+**Additional frozen outer bundle identified in the 2026-11-26 episode-duration audit:** `C2_20261126_Four_BA_Persistent_Event_Paired_Weekblock_Audit.zip`, historical SHA-256 `e8b38e7402eab3808b9518587e01f8ec511927176671231d8a4e051d9e93dc5f`. The original report says this bundle contained a nested event-prediction archive whose CRC had been checked in the previous execution. The local discovery and archive inventory tools now recognize this **third outer ZIP** by digest, including when renamed. Verifying the outer archive only establishes the bundle's identity and its directly contained member inventory; it does **not** authenticate a nested prediction ledger, independently establish the claimed 52,392/7,626 counts, or bypass source-schema normalization. Nested members must be separately examined and traced before the full B analysis can use them.
+
 These SHA values are copied from the previously published empirical reports, **not computed afresh from accessible local bundles**.
 
 ## Intake of a recovered original ZIP
