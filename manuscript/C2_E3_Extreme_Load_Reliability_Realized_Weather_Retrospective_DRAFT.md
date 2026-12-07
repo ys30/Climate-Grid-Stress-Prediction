@@ -109,7 +109,41 @@ The source archive also records how many of the three held-out test years had lo
 
 This finding suggests source-flag sensitivity and robust estimation are scientifically material, but **does not prove anomalous observations caused the change**: the datasets and training procedures need date-level reconciliation, unchanged test-cohort confirmation and original source verification. The 2023–2025 weather is realized candidate ERA5, previously inspected and geographically unapproved; this comparison has no independent confidence interval, no operational issuance-time validity and no causal climate attribution. Source: `results/source_only/C2_2026_11_26_HUBER_VS_RIDGE_SOURCE_IMMUTABLE_DAILY_PEAK_RETROSPECTIVE.csv` (all 16 original records), independently crosschecked by [workflow #47571046703](https://github.com/ys30/Climate-Grid-Stress-Prediction/actions/runs/47571046703) for the original-setting aggregates.
 
-## 4. Critical remaining experiments and decisions
+## 4. Discussion: why lower average error is not a reliability guarantee
+
+### 4.1 Three different questions require three different estimands
+
+The overall, weather-versus-calendar comparison estimates a **retrospective change in prediction MAE** under a specific model, training rule, BA, daily demand target and calendar-held-out year. The annual table averages the three held-year MAEs equally. By contrast, the persistent-event analysis compares **day-weighted conditional MAE** only on subsequently identified runs of observed cold, observed warm or observed high demand. The two estimates are neither evaluated on identical date distributions nor reducible to a single shared effect. Indeed, a model can improve the first without improving the second. This is a change in scoring population, not evidence that extreme-event selection causes a change in forecast skill.
+
+The historical 100%-underprediction statement addresses a third estimand: the **share of selected observed-high-demand event days with negative signed error** for a given model. MAE alone cannot establish its sign, and an overall reduction in MAE does not establish a reduction in underforecast frequency. Because the high-load cohort was selected using realized outcomes, this conditional underforecast rate is subject to outcome-selection and regression-to-the-mean effects; it is not an ex ante event-warning recall, outage probability, reserve margin or reliability risk estimate. The original daily prediction ZIP must be restored to independently recompute it.
+
+### 4.2 Estimator robustness and data-source sensitivity
+
+The committed SRP peak summaries contain an important *descriptive* disagreement: Ridge's original-training annual weather-minus-calendar MAE is **+15.178 MW**, whereas Huber's is **−83.403 MW**. For the separately selected persistent observed-high-load cohort, the corresponding contrasts are **+156.420 MW** and **−290.978 MW**. This agreement in sign *within each estimator across two different cohorts* is descriptive only; the groups overlap, so it is not independent replication. We cannot attribute the differences to Huber loss alone because the fitted models, error distributions and source-inclusion choices have not been audited at individual-row level.
+
+Under source-flagged-*training* exclusion, Ridge's annual SRP contrast reverses to **−85.054 MW**, while Huber's changes only to **−84.823 MW**. The Ridge reversal is associated with large shifts in **both** its calendar and weather MAEs. It would be misleading to credit the entire shift in its weather-minus-calendar contrast to the meteorological predictors. Nor can the source flags be treated as proven bad data without independent evidence from the demand-reporting authority. The experiment identifies sensitivity to an existing training-sample rule, not a causal effect of data cleaning.
+
+### 4.3 How an operational test must differ
+
+An operationally interpretable comparison would require weather features **available at the time of issue**, a dated and frozen model-selection protocol, geographically validated BA-weather mappings, and independent demand observations. The natural prospective baseline is a calendar-only model evaluated on the **same issue times, BA dates and eligible observations** as a calendar-plus-**issued-forecast**-weather model. Outcome-derived persistent-event strata may be reported as secondary conditional diagnostics but cannot replace ex ante alert/threshold metrics. Such a study should predefine signed error, tail-weighted loss and underforecast severity, not use lower MAE as a proxy for adequacy or resilience.
+
+A further downstream PyPSA or climate-scenario analysis would need a separate, validated mapping from demand prediction errors and physically sourced demand to network constraints and weather-related supply conditions. Nothing in the present hindsight demand-model comparison establishes a change in dispatch feasibility, loss-of-load events, transmission stress or SSP-dependent grid outcomes.
+
+### 4.4 Limitations and sensitivity priorities
+
+The interpretation is restricted by (i) **observed-weather hindsight information**, not contemporaneous forecasts; (ii) geographically unapproved candidate BA weather masks; (iii) source anomalies including AZPS negative demand records and unresolved SRP peaks; (iv) **three already-inspected held-out years** with no new independently blind sample; (v) only three committed aggregate CSVs while complete 52,392-row and 7,626-pair original prediction archives are unavailable; (vi) overlapping target/event/estimator observations and serially dependent episode days; and (vii) exploratory week-block percentiles that are **not** calibrated confidence intervals. An apparent contrast between Ridge and Huber should therefore remain a hypothesis for independent prospective testing, not a confirmed universal model ranking.
+
+The order of scientific priority is: restore and hash-verify an original daily prediction ZIP; link extracted source bytes to normalized within-estimator paired rows; reconcile original source flags and independent BA-day/episode denominators; recalculate daily signed-error and duration contrasts; and only then design a newly frozen, issued-weather forecast-vintage evaluation. Each step resolves a distinct evidentiary gap, and passing a synthetic contract test resolves none of the empirical-source gaps.
+
+## 5. Conclusions
+
+Across four Western U.S. BAs, previously published, chronologically held-year **retrospective** summaries show lower mean daily-load MAE after adding realized candidate-area ERA5 in **11 of 12 BA×target annual groups**. This broad average pattern does not imply uniform benefit in extreme-demand conditions. In SRP daily peak demand, the original Ridge weather specification has **higher** annual mean MAE (+15.178 MW versus its own calendar comparator), whereas the Huber weather specification has **lower** MAE (−83.403 MW). Within a different, retrospectively selected persistent high-load cohort, the corresponding day-weighted contrasts are +156.420 and −290.978 MW. These source-summary contrasts are independently cross-checked; the earlier report's all-day conditional underprediction result is **not** independently reproducible from the available aggregates.
+
+The central, defensible result is a **mismatch between average retrospective error improvement and conditional extreme-event error**, together with substantial estimator and training-source sensitivity. It does **not** establish operational forecast reliability, calibration, model superiority on a blind test, climate-change causality or any future PyPSA scenario result. Recovering the archived original prediction rows and independently testing issued-weather forecasts are essential before stronger conclusions.
+
+---
+
+## 6. Critical remaining experiments and decisions
 
 1. **Restore full date-level prediction ledger from frozen original ZIP:** `C2_Four_BA_20261126_EventStratified_Ridge_Huber_RealSource_Backtest.zip` (SHA-256 `c2b786d98a9f63043516aedd7144aa2600e2bac1613852597b27c2d0199f2d5e`) and/or `C2_20261126_Persistent_Event_Duration_Signed_Error_Repro.zip` (SHA-256 `ddfd96bde7405a2ea9b28fa9df9cae4897739440614227704f0b246b34b9e0d8`). Confirm CRC, exact SHA, source label uniqueness, paired sample denominators, complete source hashes and event labels; do not create synthetic missing predictions. The original archives are documented in prior reports but were **not discovered among current GitHub Actions run artifacts** in this turn.
 2. **Retrospective reliability:** use `scripts/c2_e3_paired_peak_evaluation.py` only after mapping the original ledger schema; report complete BA×year paired denominators, signed mean errors, conditional underforecast fraction/magnitude, and all-day versus frozen-training-P95 tail subsets. Add leave-episode-out and flagged-source sensitivity, with a descriptive episode bootstrap only when >=8 independent episodes.
@@ -118,7 +152,7 @@ This finding suggests source-flag sensitivity and robust estimation are scientif
 5. **New blind sample:** 2023–2025 has been inspected. Freeze a future or truly independent held-out region/time block before fitting or choosing Huber based on the reported 2023–2025 results.
 6. **CMIP6→PyPSA:** downstream scenarios remain assumption-conditional until historical predictive calibration, BA geographic provenance and grid network input validations pass; no SSP results are claimed here.
 
-## Sources / reproducibility map
+## 7. Sources / reproducibility map
 
 - [Previous 72 held-year score evidence](../reports/C2_2026_11_26_FOUR_BA_ACTUAL_72_EXPANDING_YEAR_RETROSPECTIVE_TEST_SCORES.md).
 - [Previous actual test-day Huber/Ridge event audit](../reports/C2_2026_11_26_FOUR_BA_EXTREME_EVENT_HUBER_RIDGE_ACTUAL_TEST_DAY_AUDIT.md).
