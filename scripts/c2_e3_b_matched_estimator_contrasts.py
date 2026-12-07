@@ -93,6 +93,45 @@ def compare(rows, *, expected_rows=EXPECTED_ORIGINAL_ROWS):
                     "direction_changes_from_full_matched_contrast":
                         (contrast_after*contrast<0),
                 })
+        # Calendar-year heterogeneity uses the SAME matched keys and a
+        # common denominator for both estimators, never year-mean MAE from
+        # unmatched model cohorts. No blind inference from inspected years.
+        by_year=defaultdict(list)
+        for day,episode,r,h in matched:
+            by_year[int(day[:4])].append((r,h))
+        year_strata=[]
+        for year,values in sorted(by_year.items()):
+            count=len(values)
+            ridge_year=sum(r["weather_minus_calendar_abs_error"]
+                           for r,_ in values)/count
+            huber_year=sum(h["weather_minus_calendar_abs_error"]
+                           for _,h in values)/count
+            year_strata.append({
+                "year":year,
+                "matched_days":count,
+                "ridge_delta_mae_mw":ridge_year,
+                "huber_delta_mae_mw":huber_year,
+                "huber_minus_ridge_delta_mae_mw":huber_year-ridge_year,
+            })
+        year_deletion=[]
+        if len(by_year)>=2:
+            for year,values in sorted(by_year.items()):
+                excluded=len(values)
+                retained=n-excluded
+                retained_ridge=(sum(
+                    r["weather_minus_calendar_abs_error"] for _,_,r,_ in matched)
+                    -sum(r["weather_minus_calendar_abs_error"] for r,_ in values))/retained
+                retained_huber=(sum(
+                    h["weather_minus_calendar_abs_error"] for _,_,_,h in matched)
+                    -sum(h["weather_minus_calendar_abs_error"] for _,h in values))/retained
+                heldout_contrast=retained_huber-retained_ridge
+                year_deletion.append({
+                    "excluded_year":year,
+                    "excluded_matched_days":excluded,
+                    "remaining_matched_days":retained,
+                    "remaining_huber_minus_ridge_delta_mae_mw":heldout_contrast,
+                    "direction_reversal_vs_full":heldout_contrast*contrast<0,
+                })
         total=n+group["ridge_only"]+group["huber_only"]
         results.append({
             "ba":ba,"target":target,"event":event,
@@ -101,6 +140,9 @@ def compare(rows, *, expected_rows=EXPECTED_ORIGINAL_ROWS):
             "ridge_only_keys":group["ridge_only"],
             "huber_only_keys":group["huber_only"],
             "matched_key_coverage_fraction":n/total,
+            "matched_year_strata":year_strata,
+            "leave_one_test_year_out":year_deletion,
+            "cross_year_heterogeneity_is_descriptive":True,
             "source_episode_segments_on_matched_keys":len(source_episode_effects),
             "matched_leave_one_episode_out":loo,
             "max_abs_matched_episode_influence_mw":(
