@@ -195,3 +195,23 @@ python -m scripts.c2_e3_inventory_frozen_nested_archive \\
 The second command validates the frozen parent ZIP, restricts nested decompression size, rejects unsafe or duplicate nested members and encrypted/symlink members, checks inner CRC and inventories nested CSVs with their row counts and SHA-256. It **does not extract any nested member to disk**, does not recursively trust additional nested layers, and cannot by itself attest to model training, the claimed 52,392 original model rows or 7,626 paired episode-day rows. A matching count identifies only a possible CSV candidate, not a certified prediction ledger. Any source-to-normalized mapping and later signed-error calculations require a separate documented, byte-preserving lineage chain.
 
 Until a real frozen ZIP is found, the CI for this code verifies **synthetic safety contracts only**; no empirical source recovery is claimed. If the outer ZIP remains unavailable, these commands cannot reproduce historical data. The third frozen SHA expands the search scope rather than solving the data gap.
+
+## December 7: byte-preserving nested CSV export and re-verification
+
+After a **real frozen outer ZIP** is located and `scripts.c2_e3_inventory_frozen_nested_archive` identifies a CSV inside its nested ZIP, export that exact member *without normalizing rows*:
+
+```bash
+python -m scripts.c2_e3_extract_verified_nested_csv \\
+  --archive /path/to/verified_outer_original.zip \\
+  --inner-member 'ACTUAL/INNER_MEMBER_PATH.zip' \\
+  --csv-member 'ACTUAL/INNER_CSV_MEMBER.csv' \\
+  --out results/e3_recovery/nested_original_source.csv
+
+python -m scripts.c2_e3_extract_verified_nested_csv \\
+  --archive /path/to/verified_outer_original.zip \\
+  --verify-export results/e3_recovery/nested_original_source.csv
+```
+
+The program repeats parent frozen-SHA checks, nested ZIP member safety/CRC and nested CSV digest validation, writes unchanged source CSV bytes and creates `.nested-source.json` with the parent archive name/hash, nested ZIP path/hash, original CSV path/hash/row count and explicit **unverified normalized mapping / unverified model outcomes** declarations. Re-verification repeats the comparison against the actual frozen-parent bytes and rejects modified source CSV or manifest; matching filename, row count or a standalone checksum is not sufficient. No original ZIP has been supplied to this CI, so tests only use synthetic archives.
+
+**Remaining hard bridge:** inspect authentic extracted CSV columns, produce a reviewed source-to-normalized 7,626-pair mapping preserving observed values, flags and model identities, reconcile complete source-row denominators, and only then run episode signed-bias, same-date Ridge/Huber, LOEO and LOYO routines. Do not promote an extract to an empirical prediction ledger simply because its candidate row count matches.
