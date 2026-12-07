@@ -72,3 +72,23 @@ At this report update, full-month CI was **queued and its acquisition outcome is
 **Next live acquisition triggered:** [run #47938351704](https://github.com/ys30/Climate-Grid-Stress-Prediction/actions/runs/47938351704) runs five bounded matrix jobs, one per month **August–December 2024**, with at most two concurrent jobs. All months independently request the four official reported-D series, store complete original API responses and per-response SHA-256, count missing and nonpositive values **without removing them**, and fail their job if the complete month or byte hash integrity is absent. Expected BA-hour counts across the five months are 2,976 + 2,880 + 2,976 + 2,880 + 2,976 = **14,688**; with verified July, the July–December target is **17,664** total BA-hours. These are target row counts, **not yet observed Aug–Dec retrieval results**. At documentation time the matrix run was queued.
 
 All source records are retrospectively fetched 2024 demand observations and do not certify the original publication-time vintages. **Do not call July–December six-month source ingestion a six-month ERA5 × EIA prediction experiment**: there are no admitted weather joins, historically approved BA-area geometry, trained new B2 Ridge/Huber fits, independently reproduced Nov 26 original predictions, or blind test results.
+
+## December 7: 2024 H2 six months verified; 2024 H1 initiated
+
+The [Aug–Dec five-month action #47938351704](https://github.com/ys30/Climate-Grid-Stress-Prediction/actions/runs/47938351704) **completed successfully**: all five independent month jobs passed. Their GitHub runner checks reported:
+
+| 2024 month | Four-BA real BA-hour rows | Missing original source values | Nonpositive source values | Source CSV SHA & four original API JSON hashes |
+|---|---:|---:|---:|---|
+| July, earlier [run #47935178704](https://github.com/ys30/Climate-Grid-Stress-Prediction/actions/runs/47935178704) | 2,976 | 0 | 0 | July source CSV SHA reported; archived original JSON |
+| August | 2,976 | 0 | 0 | Verified |
+| September | 2,880 | 0 | 0 | Verified |
+| October | 2,976 | 0 | 0 | Verified |
+| November | 2,880 | 0 | 0 | Verified |
+| December | 2,976 | 0 | 0 | Verified |
+| **Total July–December** | **17,664** | **0** | **0** | Runner-side source integrity passed |
+
+The five new month artifacts are GitHub Actions uploads for the five independent jobs. The source CSV and original response JSON hashes were verified **in the runner** against their accompanying files. This report has **not independently downloaded and re-hashed all five artifacts**. No model fitting, ERA5, published issue-time vintage, source geography approval or blind prediction evaluation can be inferred from successful EIA-demand acquisition.
+
+**2024 January–June acquisition now initiated:** [GitHub run #47939862175](https://github.com/ys30/Climate-Grid-Stress-Prediction/actions/runs/47939862175) contains six monthly jobs, including leap February. The *target* is four BAs × 182 days × 24 = **17,472** hourly records. If they all pass, January–December will total **35,136** BA-hours for 2024. These January–June records **were not verified at the time of this entry**, when the workflow was queued.
+
+**Source preservation priority:** Current GitHub Actions artifacts expire after their configured 30-day retention. For durable reproducibility, migrate permitted original EIA source snapshots and month manifests to stable versioned research storage before artifacts expire, and re-verify byte hashes on transfer. Do not confuse successful historical API retrieval with original publication-time vintage authenticity, and do not admit EIA–ERA5 weather–demand training while its geography/QA gates remain unresolved.
