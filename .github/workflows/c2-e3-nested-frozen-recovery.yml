@@ -1,0 +1,24 @@
+name: C2 E3 nested frozen archive recovery contract
+on:
+  push:
+    paths:
+      - 'scripts/c2_e3_inventory_frozen_nested_archive.py'
+      - 'tests/test_c2_e3_inventory_frozen_nested_archive.py'
+      - '.github/workflows/c2-e3-nested-frozen-recovery.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  synthetic-safe-nested-intake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Check frozen outer and nested member safety on synthetic fixtures
+        run: python -m unittest discover -s tests -p 'test_c2_e3_inventory_frozen_nested_archive.py' -v
+      - name: Evidence boundary
+        run: |
+          echo 'Contract-only synthetic tests. No original archive or empirical model rows have been recovered.' >> "$GITHUB_STEP_SUMMARY"
