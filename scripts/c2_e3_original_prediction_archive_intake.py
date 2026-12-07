@@ -19,8 +19,12 @@ EXPECTED = {
         "c2b786d98a9f63043516aedd7144aa2600e2bac1613852597b27c2d0199f2d5e",
     "C2_20261126_Persistent_Event_Duration_Signed_Error_Repro.zip":
         "ddfd96bde7405a2ea9b28fa9df9cae4897739440614227704f0b246b34b9e0d8",
+    # Third historical *outer bundle*: prior report states it includes a
+    # nested event-prediction archive. Outer ZIP identity != ledger validation.
+    "C2_20261126_Four_BA_Persistent_Event_Paired_Weekblock_Audit.zip":
+        "e8b38e7402eab3808b9518587e01f8ec511927176671231d8a4e051d9e93dc5f",
 }
-# 52,392 prior test-day model rows and 7,626 exact within-estimator
+# Three historically SHA-pinned ZIPs (two direct reproduction packages and\n# one outer nested-archive bundle). Identification is not empirical admission.\n# 52,392 prior test-day model rows and 7,626 exact within-estimator
 # episode-day pairs are distinct ledgers, not interchangeable counts.
 TARGET_ROWS = (52392, 7626)
 MAX_CSV_BYTES = 100_000_000
