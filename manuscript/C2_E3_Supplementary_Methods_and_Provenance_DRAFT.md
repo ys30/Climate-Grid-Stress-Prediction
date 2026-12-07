@@ -87,3 +87,20 @@ For the original episode-day scorer, standardized columns are `ba,utc_day,target
 | PyPSA adequacy, SSP changes and climate attribution | Not evaluated | Separate validated network/weather/scenario experiments |
 
 **Interpretation warning:** This manuscript can currently present evidence-bounded retrospective error diagnostics, not operational grid reliability, climate-change causality or an executed future-climate PyPSA forecast.
+
+## S7. Full-B original-data paired Ridge-versus-Huber design
+
+A separate executable diagnostic (`scripts/c2_e3_b_matched_estimator_contrasts.py`) has been added for the **full B study only**. It uses the previously defined normalized within-estimator paired source ledger, then compares Ridge and Huber *on their common support*, requiring identical `BA × UTC date × target × event` keys with identical observed source values, event episode IDs and source QA flags. It reports total source event-day keys and **matched**, **Ridge-only**, and **Huber-only** keys, so an apparent estimator comparison cannot silently change the cohort. On retained keys it reports within-estimator weather-minus-calendar delta MAE for each model and their difference, in addition to the same-date weather-model MAEs and underforecast fractions.
+
+The source cohort of 7,626 rows counts **within-estimator weather/calendar pairs** and does not guarantee that every row has a Ridge–Huber counterpart. If two estimators are not both present for the event key, the case is reported in coverage but excluded from direct cross-estimator numerical contrasts. The full analysis is descriptive, not a causal treatment estimate, and **does not assert episode independence or a confidence interval**. All source weather remains realized retrospective ERA5.
+
+Only synthetic tests presently validate the new algorithm; it has **not been run on the recovered original 7,626-row source ledger**, which remains inaccessible. The CLI requires the normalized CSV content digest but reports its provenance as unverified against an original frozen archive. Source-byte lineage must be established separately before using the outputs as B paper results.
+
+Example (only after original ZIP recovery and source-to-standardized mapping):
+
+```bash
+python -m scripts.c2_e3_b_matched_estimator_contrasts \\
+  --csv /path/to/verified-normalized-ledger.csv \\
+  --sha256 <exact_sha256_of_that_csv> \\
+  --out results/e3_recovery/b_matched_estimator_diagnostics.json
+```
