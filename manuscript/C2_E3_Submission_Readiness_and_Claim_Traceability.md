@@ -20,7 +20,7 @@ A publication-ready *aggregate-only methodological case study* would require a t
 | Main-manuscript claim | Direct support currently in repository | Verification currently available | Qualification required in manuscript |
 |---|---|---|---|
 | 11/12 BA×target annual aggregates improve with realized weather | `results/source_only/C2_FOUR_BA_2023_2025_RETROSPECTIVE_EXPANDING_YEAR_WEATHER_VS_CALENDAR_MAE_SUMMARY.csv` | `scripts/c2_e3_existing_retrospective_aggregate_audit.py`, 12-row completeness and signs | Mean of 3 yearly MAEs; *not* 11/12 event forecasts or a blind operational forecast |
-| 33/36 individual annual matched folds improve | Historical 72-score audit report, not the 12-row annual mean CSV alone | Historical report attribution; individual per-fold values not established by aggregate CSV check | Do not call this a new independent recalculation |
+| 33/36 annual within-estimator weather-winning held-years (source-reported) | `results/source_only/C2_FOUR_BA_2023_2025_RETROSPECTIVE_EXPANDING_YEAR_WEATHER_VS_CALENDAR_MAE_SUMMARY.csv` includes 12 `weather_model_MAE_wins` counts | **33/36 is independently re-summed from the 12 source-reported win-count fields**; the 36 individual held-year MAEs/predictions have **not** been independently recomputed | Cite as source-count reconciliation only, not a fresh 36-fold result |
 | SRP original Ridge year-mean peak contrast +15.178425 MW | `results/source_only/C2_2026_11_26_HUBER_VS_RIDGE_SOURCE_IMMUTABLE_DAILY_PEAK_RETROSPECTIVE.csv` | Same-estimator identity checked against calendar/weather MAEs | Distinguish year-average from pooled days and original from filtered training |
 | SRP original Huber year-mean peak contrast −83.403211 MW | Same 16-row peak source CSV | Same estimator's MAE identity checked | Not proof of universal Huber superiority |
 | SRP observed-high-load 142 event days and 19 original episode segments | `results/source_only/C2_2026_11_26_SRP_PERSISTENT_PEAK_HUBER_RIDGE.csv` | Six-row source summary check | Selected on actual high load; segments are not established independent weather systems |
@@ -51,6 +51,15 @@ A publication-ready *aggregate-only methodological case study* would require a t
 - [ ] Freeze an independent future or genuinely untouched spatiotemporal test cohort, selection rules, preprocessing, model choices and decision thresholds *before looking at outcomes*.
 - [ ] Evaluate matched-date issued-weather vs calendar baselines and explicit alert metrics (precision/recall and error direction) with dependence-aware uncertainty.
 - [ ] Complete separate PyPSA network/source validation before reporting congestion, adequacy, loss-of-load or SSP climate impacts.
+
+## 2026-12-07 continued B restoration checkpoint
+
+- An original-data recovery blocker is now tracked in [GitHub Issue #1](https://github.com/ys30/Climate-Grid-Stress-Prediction/issues/1), with three historical frozen ZIP hashes and bounded local search commands. The third candidate is an outer bundled ZIP with a historically reported inner event-prediction archive; its identity does not authenticate an extracted prediction ledger by itself.
+- Repository GitHub Actions metadata now show recent scheduled **C2 E2 Wave 2/3 status workflows completed**, but these are **not** E3 B original source recovery or date-level model evaluation.
+- Several E3-related push workflows returned `startup_failure` with **zero jobs**; this status is a runner/workflow startup outcome rather than an executed failed scientific test. The newly added source-to-original paired ledger workflow exists and is enabled, but has **not been observed passing its own synthetic tests** at this checkpoint. Avoid marking it successful until a completed run is actually verified.
+- The accessible project/library search did not retrieve any of the three frozen ZIP files. Search non-detection does not prove the files are absent from the author's private local storage or backups.
+- **Stop further derivative statistical tooling** until at least one real frozen ZIP is recovered, or the author affirmatively decides to fund a fresh first-principles re-execution with original source dataset availability. Otherwise retain the already source-audited aggregates and report B as provenance-blocked.
+- After source recovery: verify parent ZIP digest, nested provenance (if applicable), exact CSV member bytes and explicit reviewed field mapping, then independently replicate observed-event cohorts, cross-estimator common dates, signed underforecast, LOEO/LOYO, and anomaly sensitivity. Report discrepancies rather than forcing earlier results.
 
 ## Editorial fixes before journal formatting
 
