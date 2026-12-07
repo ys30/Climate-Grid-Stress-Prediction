@@ -40,13 +40,43 @@ Outlier sensitivity is another reason to examine estimator and source-rule choic
 
 A high underprediction fraction **conditional on selecting observed high loads** does not, by itself, prove an uncalibrated or unsafe deployment forecast: regression to the mean, noise and selection on the outcome affect this diagnostic. Separately evaluate all-day calibration, ex ante predicted-alert precision/recall and tail-focused loss on a genuinely new forecast-vintage dataset.
 
-## 2. Data, design and analytic boundaries
+## 2. Data and Methods
 
-The previous chronological expanding-year analysis trained on 2020–2022 for 2023 testing, then extended training through 2023 for 2024 testing and through 2024 for 2025 testing. Four BAs, three daily demand targets (maximum, within-day P95 and mean) and two Ridge calendar/weather specifications produced 72 model–target–BA–held-year scores, or 36 paired baseline/weather comparisons. The prior original source archive contained 210,432 BA×UTC hourly records and 8,732 complete BA×UTC 24-hour days. All 2023–2025 evaluations were subsequently inspected and must remain **development/post hoc**, not independently blind. Training-year-only monthly weather normals and scalers were used in the previous Ridge baseline.
+### 2.1 Study units and sources
 
-Separate Ridge/Huber event-stratified runs produced 52,392 archived actual test-day prediction rows. Persistently extreme events were defined as >=2 consecutive complete UTC dates in the same BA, year and training-defined event category. The prior event-duration audit recovered 7,626 within-estimator weather/calendar event-day pairs across 210 nonempty BA×target×estimator×event×duration groups. These full individual prediction archives are **not currently present as text files in GitHub main** and therefore cannot be independently re-audited from the three committed aggregate CSVs alone.
+We re-examine previously executed, chronological retrospective comparisons for AZPS, BPAT, CISO and SRP. The source series comprised hourly reported BA demand; an earlier archive recorded 210,432 BA×UTC hourly observations and 8,732 complete BA×UTC 24-hour days. Three daily outcomes were constructed from complete UTC days: the hourly maximum (peak), within-day 95th percentile (P95), and mean. **The source observation dates, target construction and test dates must be independently reconciled against recovered original files before full reproduction can be claimed.** No local-time or daylight-saving-day aggregation is inferred from the UTC summary.
 
-Importantly, historical original hourly source verification is not equal to valid ERA5 joins or authorized historical BA operational geography. In the separate EIA-930 BA-year source-admission audit, 23/24 BA-years passed; AZPS 2023 failed strict admission because two original negative demand values were retained as source anomalies. That source-only gate does **not** imply that the earlier retrospective model cohort was wholly source-admitted.
+Weather inputs were **realized** ERA5 reanalysis for previously chosen candidate BA areas. These values were not issued forecasts available when each demand prediction would have been made. Neither the weather-to-BA geographic attribution nor every source anomaly has obtained independent operational approval. Accordingly, the analysis is a comparison of historical demand-model fits under retrospective weather information, not a real-time forecasting trial.
+
+### 2.2 Chronological fitting and model specifications
+
+The historical design fitted earlier years before evaluating the subsequent held year: training through 2022 for evaluation in 2023; through 2023 for 2024; and through 2024 for 2025. Calendar-only and calendar-plus-realized-weather Ridge specifications produced **72 model-level BA×target×held-year scores**, representing **36 matched calendar-versus-weather held-year comparisons**. Earlier Ridge/Huber event-stratified experiments used separate fitted estimators. Training-year-only monthly weather reference values and feature scalers were described for the original Ridge analysis, but **exact design matrices, estimator hyperparameters and per-fold source membership cannot currently be verified against absent model archives**; this paper does not invent them.
+
+A source-flagged-training sensitivity used a second training rule excluding records marked by the original source QA. It changed training membership, **not** the eligible historical test dates by definition. Whether the two fitted experiments in fact retained identical individual test rows remains to be verified from the originals. We therefore report that contrast as source-reported descriptive sensitivity, without interpreting it as a randomized or causal cleaning effect.
+
+### 2.3 Evaluation estimands
+
+For a fixed BA, target, original fitted estimator and eligible historical test-day observation \\(i\\), let \\(y_i\\) be observed demand, \\(\\hat y^{(C)}_i\\) the calendar prediction and \\(\\hat y^{(W)}_i\\) the prediction using calendar plus realized weather. Define the *within-estimator* paired absolute-error contrast
+
+\\[
+d_i = |\\hat y^{(W)}_i-y_i| - |\\hat y^{(C)}_i-y_i|.
+\\]
+
+Negative \\(d_i\\) indicates smaller weather-augmented absolute error on that paired observation. For an eligible cohort \\(G\\), the day-weighted conditional contrast is \\(\\Delta\\mathrm{MAE}_G=|G|^{-1}\\sum_{i\\in G}d_i\\). By contrast, the original annual source summaries report the **arithmetic mean of three held-year MAEs**, giving each test year equal weight; these figures cannot be silently substituted for pooled daily MAE when the numbers of eligible days differ.
+
+The signed weather-model error is \\(e_i^{(W)}=\\hat y_i^{(W)}-y_i\\). We define conditional underforecast fraction \\(U_G=|G|^{-1}\\sum_{i\\in G}\\mathbf{1}(e_i^{(W)}<0)\\), and severity conditional on underforecast as the mean of \\(-e_i^{(W)}\\) over negatively signed errors. **An MAE contrast does not identify the underforecast fraction**, because absolute errors suppress sign.
+
+### 2.4 Persistent events, sample dependence and selection
+
+Earlier event analyses defined a persistent category as at least two consecutive eligible **UTC dates** within the same BA, held-out year and pre-specified training-defined event category. Event duration classes were 2–3, 4–7, and at least eight days. The earlier duration audit reported **7,626 within-estimator weather/calendar paired event-day records** aggregated into 210 nonempty BA×target×estimator×category×duration groups. The source-defined episode identifiers and all model/date rows are not currently available for independent inspection.
+
+The 7,626 figure is **not the number of independent BA×UTC dates**: fitted estimators, overlapping event categories and different demand targets can reuse a physical date. Independent-source episodes—not individual repeated model rows—are the relevant first clustering level for duration-based summaries, and even geographically distinct BAs may share weather-system dependence. High-demand event selection uses **observed** outcomes and hence supports *conditional diagnostic scoring*, never an issuance-time event-detection rate.
+
+### 2.5 Evidence reconciliation, uncertainty and reproducibility gates
+
+The recoverable numerical evidence consists of three committed source-labelled aggregate CSVs: 12 BA×target annual summary rows, 16 BA×estimator×training-rule peak rows and six SRP persistent-event rows. The versioned audit checks row/key completeness, arithmetic identities, permitted retrospective flags, original Ridge agreement across rounded source tables and reported event denominators. Its success establishes **aggregate consistency**, not authenticity of missing prediction-day archives. Previous week-block percentile ranges were exploratory descriptors only; no newly calibrated confidence intervals or independently replicated underforecast fractions are asserted.
+
+A reproducible per-day reanalysis requires recovering either frozen original ZIP by its independently recorded SHA-256, verifying ZIP content and CRC, mapping source CSV fields to a normalized per-day schema with retained source flags, and reconciling source episodes before recalculating error and sample-size counts. The [Supplementary Methods and provenance matrix](C2_E3_Supplementary_Methods_and_Provenance_DRAFT.md) details formulas, row-count distinctions and the outstanding evidence gates. All 2023–2025 outcomes have already been inspected and must remain *development/post hoc* rather than blind validation. The separate EIA-930 source gate admitted 23 of 24 BA-years; AZPS 2023 failed because two original negative-demand entries were retained. That source-only result **does not admit** the prior ERA5 joins or original E3 modeling cohort.
 
 ## 3. Empirical Results (previously executed and now cross-checked)
 
@@ -166,7 +196,7 @@ The central, defensible result is a **mismatch between average retrospective err
 
 ## References (verified bibliographic starting set)
 
-[1] Taylor, J. W., & McSharry, P. E. (2007). Short-term load forecasting methods: An evaluation based on European data. *IEEE Transactions on Power Systems*. [Oxford research record](https://ora.ox.ac.uk/objects/uuid:09f33435-6ddb-4fec-bab1-fc15923cecb7).
+[1] Taylor, J. W., & McSharry, P. E. (2007). Short-term load forecasting methods: An evaluation based on European data. *IEEE Transactions on Power Systems*, 22(4), 2213–2219. [Oxford research record](https://ora.ox.ac.uk/objects/uuid:09f33435-6ddb-4fec-bab1-fc15923cecb7).
 
 [2] Hong, T., & Fan, S. (2016). Probabilistic electric load forecasting: A tutorial review. *International Journal of Forecasting*, 32(3). [Publisher record](https://www.sciencedirect.com/science/article/pii/S0169207015001508).
 
