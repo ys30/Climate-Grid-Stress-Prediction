@@ -129,11 +129,37 @@ def check(root):
                     "historical report only"):
         if warning not in lowered:
             raise ValueError("Scientific limitation statement missing: "+warning)
+    # Fold-win counts are explicitly present in the 12-row real source.
+    # Verify the distinct 33/36 claim rather than treating it as an
+    # independent 72-score reprocessing exercise.
+    held_year_comparisons=sum(int(r["n_test_years"]) for r in source_annual)
+    weather_winning_folds=sum(int(r["weather_model_MAE_wins"]) for r in source_annual)
+    if (held_year_comparisons,weather_winning_folds)!=(36,33):
+        raise ValueError("Original source annual fold-win denominator drift")
+    if not re.search(r"33\s*/\s*36",text):
+        raise ValueError("Manuscript missing 33/36 source-reported fold wins")
+
+    # Check directly recorded SRP training-sensitivity win-count flip.
+    srp_ridge=peak[("SRP","original","ridge")]
+    srp_ridge_filtered=peak[("SRP","exclude_source_flagged_training_sensitivity","ridge")]
+    srp_huber=peak[("SRP","original","huber")]
+    srp_huber_filtered=peak[("SRP","exclude_source_flagged_training_sensitivity","huber")]
+    sensitivity_wins=tuple(int(r["weather_wins_of_3"]) for r in (
+        srp_ridge,srp_ridge_filtered,srp_huber,srp_huber_filtered))
+    if sensitivity_wins!=(1,3,3,3):
+        raise ValueError("SRP training-sensitivity win-count drift")
+    if "1/3 winning years" not in text or "3/3 under both settings" not in text:
+        raise ValueError("Manuscript SRP winning-year description changed")
     if "11 of 12" not in text or verification["annual_weather_mae_better_ba_target_groups"]!=11:
         raise ValueError("Annual aggregate summary count drift")
     return {
         "status":"passed_real_aggregate_tables_only",
         "numeric_cells_checked":checked,
+        "source_reported_weather_winning_folds":weather_winning_folds,
+        "total_held_year_weather_calendar_comparisons":held_year_comparisons,
+        "srp_ridge_original_and_filtered_weather_win_counts":list(sensitivity_wins[:2]),
+        "srp_huber_original_and_filtered_weather_win_counts":list(sensitivity_wins[2:]),
+        "individual_year_MAE_values_recomputed":False,
         "tables_verified_against_source":["Table 1","Table 2 pooled row only","Table 3","Table 4"],
         "table_2_duration_rows_recomputed_from_original_predictions":False,
         "signed_underforecast_142_day_claim_recomputed":False,
