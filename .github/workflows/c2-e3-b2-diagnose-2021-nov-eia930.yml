@@ -1,0 +1,82 @@
+name: C2 E3 B2 diagnose real 2021 November missing EIA930 hour labels
+on:
+  push:
+    paths:
+      - '.github/workflows/c2-e3-b2-diagnose-2021-nov-eia930.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  diagnostic-original-source-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Query raw original EIA D response for every BA and enumerate missing UTC hours
+        env:
+          EIA_API_KEY: ${{ secrets.EIA_API_KEY }}
+        shell: bash
+        run: |
+          python - <<'PY'
+          import os,csv,hashlib,json,pathlib
+          from urllib.request import Request,urlopen
+          from src.c2_eia930_probe import BAS,build_url
+          from scripts.c2_e3_b2_acquire_real_eia930_month import expected_labels
+          out=pathlib.Path('outputs/c2_e3_b2_2021_nov_source_diagnostic')
+          out.mkdir(parents=True,exist_ok=True)
+          hours=expected_labels(2021,11)
+          start=hours[0].strftime('%Y-%m-%dT%H')
+          end=hours[-1].strftime('%Y-%m-%dT%H')
+          wanted={h.strftime('%Y-%m-%dT%H') for h in hours}
+          reports=[]
+          for ba in BAS:
+              url=build_url(start,end,ba,os.getenv('EIA_API_KEY'))
+              with urlopen(Request(url,headers={'User-Agent':'ClimateGridStressC2B2-original-EIA-diagnostic/1.0',
+                                                 'Accept':'application/json'}),timeout=90) as reply:
+                  raw=reply.read()
+              (out/f'ORIGINAL_EIA930_2021_11_{ba}.json').write_bytes(raw)
+              obj=json.loads(raw)
+              response=obj.get('response',{})
+              rows=response.get('data',[])
+              if not isinstance(rows,list): raise ValueError('EIA data array absent')
+              valid=[r for r in rows if r.get('respondent')==ba and r.get('type')=='D']
+              supplied=[str(r.get('period')) for r in valid]
+              supplied_set=set(supplied)
+              missing=sorted(wanted-supplied_set)
+              extras=sorted(supplied_set-wanted)
+              report={'ba':ba,'target_UTC_hour_ending_count':len(wanted),
+                      'api_data_count':len(rows),'api_total':response.get('total'),
+                      'valid_BA_D_count':len(valid),
+                      'original_response_sha256':hashlib.sha256(raw).hexdigest(),
+                      'missing_UTC_hour_ending_labels':missing,
+                      'duplicate_UTC_hour_ending_count':len(supplied)-len(supplied_set),
+                      'outside_requested_UTC_hours':extras,
+                      'source_value_null_count':sum(r.get('value') is None or str(r.get('value')).strip()=='' for r in valid),
+                      'original_source_not_imputed':True,
+                      'model_training_authorized':False}
+              print(json.dumps(report,indent=2))
+              reports.append(report)
+          (out/'SOURCE_COVERAGE_DIAGNOSTIC.json').write_text(json.dumps({
+              'source_scope':'REAL EIA930 2021 November reported D, source availability only',
+              'expected_hour_ending_first':start,
+              'expected_hour_ending_last':end,
+              'reports':reports,
+              'four_BA_complete':all(not x['missing_UTC_hour_ending_labels'] and
+                   not x['outside_requested_UTC_hours'] and
+                   x['duplicate_UTC_hour_ending_count']==0 and
+                   x['api_data_count']==len(wanted) for x in reports),
+              'original_published_vintage_proven':False,
+              'ERA5_joint_admitted':False,'model_retrained':False,
+          },indent=2)+'\n')
+          PY
+      - name: Preserve all four original EIA API responses and missing-hour report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: C2-E3-B2-2021-NOV-REAL-EIA930-MISSING-HOUR-FORENSICS
+          path: outputs/c2_e3_b2_2021_nov_source_diagnostic/
+          retention-days: 30
+          if-no-files-found: warn
