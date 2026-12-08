@@ -1,0 +1,120 @@
+name: C2 E3 B2 archive 2021 partial 11 months plus November source gap
+on:
+  push:
+    paths:
+      - '.github/workflows/c2-e3-b2-archive-2021-partial-source.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+jobs:
+  preserve-authentic-incomplete-2021:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Fetch 11 verified monthly source artifacts and November forensic response
+        shell: bash
+        run: |
+          set -euo pipefail
+          for month in $(seq 1 12); do
+            if [ "$month" = "11" ]; then
+              continue
+            fi
+            dest="outputs/c2_e3_b2_2021_partial_originals/2021-$(printf '%02d' "$month")"
+            mkdir -p "$dest"
+            gh run download 48110193954 --name "c2-e3-b2-real-EIA930-2021-month-${month}-source-only" --dir "$dest"
+          done
+          mkdir -p outputs/c2_e3_b2_2021_partial_originals/2021-11-FORENSICS
+          gh run download 48111822369 --name "C2-E3-B2-2021-NOV-REAL-EIA930-MISSING-HOUR-FORENSICS" --dir outputs/c2_e3_b2_2021_partial_originals/2021-11-FORENSICS
+      - name: Independently verify 11 monthly originals and one incomplete November diagnostic
+        shell: bash
+        run: |
+          python - <<'PY'
+          import hashlib,json,pathlib
+          from scripts.c2_e3_b2_reconcile_2024_original_months import verify_month
+          root=pathlib.Path('outputs/c2_e3_b2_2021_partial_originals')
+          rows=[]
+          for month in range(1,13):
+              if month==11: continue
+              rows.append(verify_month(root/f'2021-{month:02d}',2021,month))
+          gap=root/'2021-11-FORENSICS'
+          p=gap/'SOURCE_COVERAGE_DIAGNOSTIC.json'
+          doc=json.loads(p.read_text(encoding='utf-8'))
+          bas={item['ba']:item for item in doc['reports']}
+          if set(bas)!=set(('AZPS','BPAT','CISO','SRP')):
+              raise ValueError('Wrong original EIA diagnostics BAs')
+          for ba,v in bas.items():
+              original=gap/f'ORIGINAL_EIA930_2021_11_{ba}.json'
+              if hashlib.sha256(original.read_bytes()).hexdigest()!=v['original_response_sha256']:
+                  raise ValueError('Original November raw response bytes mismatch')
+          if bas['CISO']['missing_UTC_hour_ending_labels']!=['2021-11-07T06']:
+              raise ValueError('Do not silently alter empirically observed missing source label')
+          if any(bas[ba]['missing_UTC_hour_ending_labels'] for ba in ('AZPS','BPAT','SRP')):
+              raise ValueError('Other BAs reported missing labels')
+          if [bas[ba]['source_value_null_count'] for ba in ('AZPS','BPAT','SRP')]!=[1,1,1]:
+              raise ValueError('Source null-value audit mismatch')
+          if [bas[ba]['valid_BA_D_count'] for ba in ('AZPS','BPAT','CISO','SRP')]!=[720,720,719,720]:
+              raise ValueError('Observed original source record counts differ')
+          observed_complete=sum(x['BA_hours'] for x in rows)
+          if observed_complete!=4*(365-30)*24:
+              raise ValueError('Incorrect 2021 11 complete-month source coverage')
+          year={'status':'authentic_source_partial_year_NOT_A_COMPLETE_2021_PANEL',
+                'year':2021,'verified_complete_source_months':11,
+                'complete_months':[x['month'] for x in rows],
+                'verified_complete_month_BA_hours':observed_complete,
+                'excluded_from_annual_completeness':['2021-11'],
+                'november_diagnostic':doc,'months':rows,
+                'source_observation_missing_not_imputed':True,
+                'strict_12_month_annual_admission_passed':False,
+                'original_vintage_at_2021_publication_verified':False,
+                'ERA5_join_approved':False,'model_training_authorized':False,
+                '2021_year_source_complete':False}
+          p=pathlib.Path('outputs/c2_e3_b2_2021_partial_SOURCE_ONLY_manifest.json')
+          p.write_text(json.dumps(year,indent=2)+'\n')
+          print(json.dumps({k:v for k,v in year.items() if k not in ('months','november_diagnostic')},indent=2))
+          PY
+      - name: Package partial monthly sources and original November missing-hour evidence
+        shell: bash
+        run: |
+          python - <<'PY'
+          import pathlib,zipfile
+          root=pathlib.Path('outputs/c2_e3_b2_2021_partial_originals')
+          out=pathlib.Path('outputs/c2_e3_b2_2021_partial_release')
+          out.mkdir()
+          for folder in sorted(root.iterdir()):
+              dest=out/f'EIA930_2021_{folder.name}_SOURCE_ONLY_PARTIAL.zip'
+              with zipfile.ZipFile(dest,'w',zipfile.ZIP_DEFLATED,compresslevel=8) as z:
+                  for f in sorted(folder.iterdir()):
+                      if not f.is_file(): raise ValueError('Unexpected nested source artifact')
+                      zi=zipfile.ZipInfo(f.name,date_time=(2021,1,1,0,0,0))
+                      zi.compress_type=zipfile.ZIP_DEFLATED
+                      z.writestr(zi,f.read_bytes(),compress_type=zipfile.ZIP_DEFLATED,compresslevel=8)
+          import shutil
+          shutil.copy('outputs/c2_e3_b2_2021_partial_SOURCE_ONLY_manifest.json',out/'2021_PARTIAL_SOURCE_YEAR_MANIFEST.json')
+          PY
+      - name: Upload derived evidence package as Action artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: C2-E3-B2-2021-PARTIAL-NOT-ANNUAL-SOURCE-FORENSICS
+          path: outputs/c2_e3_b2_2021_partial_release/
+          retention-days: 30
+          if-no-files-found: error
+      - name: Create durable explicitly partial-source GitHub Release (never complete 2021)
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="c2-e3-b2-eia930-2021-PARTIAL-SOURCE-with-gap-v1"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Partial source evidence Release exists; refuse overwrite" >&2
+            exit 1
+          fi
+          gh release create "$tag" outputs/c2_e3_b2_2021_partial_release/* \
+            --title "2021 EIA-930 four-BA original source PARTIAL (11 complete months; November CISO missing UTC hour)" \
+            --notes "NOT A COMPLETE 2021 YEAR. Eleven whole months passed byte-by-byte source validation. November data is archived separately as ORIGINAL API FORENSICS with CISO missing hour-ending UTC 2021-11-07T06 and three other BA null values. Source observations are neither imputed nor silently promoted to a full 35,040-hour panel. Historical issuance vintage, ERA5 BA geography, model training and original November-2026 forecast-model reproducibility remain UNVERIFIED."
