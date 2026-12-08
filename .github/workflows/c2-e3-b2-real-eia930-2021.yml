@@ -1,0 +1,94 @@
+name: C2 E3 B2 REAL EIA930 four BA 2021 full-year sources
+on:
+  push:
+    paths:
+      - '.github/workflows/c2-e3-b2-real-eia930-2021.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  real-2021-month:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        month: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Source parser contract
+        run: python -m unittest discover -s tests -p 'test_c2_e3_b2_acquire_real_eia930_month.py' -v
+      - name: Fetch actual EIA-930 reported D source data
+        id: source
+        continue-on-error: true
+        env:
+          EIA_API_KEY: ${{ secrets.EIA_API_KEY }}
+          MONTH: ${{ matrix.month }}
+        run: |
+          python -m scripts.c2_e3_b2_acquire_real_eia930_month \
+            --year 2021 --month "$MONTH" \
+            --out "outputs/c2_e3_b2_REAL_EIA930_2021_${MONTH}"
+      - name: Source evidence status with exact original bytes and anomaly flags
+        if: always()
+        shell: bash
+        env:
+          MONTH: ${{ matrix.month }}
+          SOURCE_OUTCOME: ${{ steps.source.outcome }}
+        run: |
+          python - <<'PY'
+          import calendar,csv,hashlib,json,os,pathlib
+          month=int(os.environ['MONTH'])
+          root=pathlib.Path(f'outputs/c2_e3_b2_REAL_EIA930_2021_{month}')
+          root.mkdir(parents=True,exist_ok=True)
+          status={'year':2021,'month':month,'source_outcome':os.environ['SOURCE_OUTCOME'],
+                  'original_EIA930_reported_D_only':True,
+                  'original_publication_vintage_verified':False,'ERA5_join_verified':False,
+                  'BA_geometry_approved':False,'model_training_authorized':False,
+                  'independent_prediction_results':False}
+          mp=root/'MANIFEST.json'
+          if mp.is_file():
+              m=json.loads(mp.read_text())
+              src=root/f'EIA930_REAL_FOUR_BA_2021-{month:02d}.csv'
+              with src.open(newline='',encoding='utf-8') as fp:
+                  actual=sum(1 for _ in csv.DictReader(fp))
+              expected=4*24*calendar.monthrange(2021,month)[1]
+              raw_ok=all(
+                (root/f'EIA930_RAW_{ba}_2021-{month:02d}.json').is_file()
+                and hashlib.sha256((root/f'EIA930_RAW_{ba}_2021-{month:02d}.json').read_bytes()).hexdigest()==
+                next(z['source_raw_api_response_sha256'] for z in m['source_raw_response_checks'] if z['ba']==ba)
+                for ba in ('AZPS','BPAT','CISO','SRP'))
+              status.update(actual_rows=actual,expected_rows=expected,
+                  csv_hash_match=hashlib.sha256(src.read_bytes()).hexdigest()==m['source_csv_sha256'],
+                  four_raw_response_hashes_match=raw_ok,
+                  missing_original_values=sum(z['missing_source_values'] for z in m['source_raw_response_checks']),
+                  nonpositive_original_values=sum(z['nonpositive_source_values'] for z in m['source_raw_response_checks']))
+          else:
+              status['error']='Source API did not yield a complete authenticated month'
+          (root/'ACQUISITION_STATUS.json').write_text(json.dumps(status,indent=2)+'\n')
+          print(json.dumps(status,indent=2))
+          PY
+      - name: Upload authentic source and status even if API request failed
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: c2-e3-b2-real-EIA930-2021-month-${{ matrix.month }}-source-only
+          path: outputs/c2_e3_b2_REAL_EIA930_2021_${{ matrix.month }}/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Fail closed if incomplete
+        if: always()
+        env:
+          MONTH: ${{ matrix.month }}
+        run: |
+          python - <<'PY'
+          import json,os,pathlib
+          mo=int(os.environ['MONTH'])
+          q=json.loads((pathlib.Path(f'outputs/c2_e3_b2_REAL_EIA930_2021_{mo}')/'ACQUISITION_STATUS.json').read_text())
+          if q['source_outcome']!='success' or q.get('actual_rows')!=q.get('expected_rows') or not q.get('csv_hash_match') or not q.get('four_raw_response_hashes_match'):
+              raise SystemExit('2021 original source-month admission failed')
+          print('REAL SOURCE 2021',mo,q['actual_rows'],'missing',q['missing_original_values'],'nonpositive',q['nonpositive_original_values'])
+          PY
