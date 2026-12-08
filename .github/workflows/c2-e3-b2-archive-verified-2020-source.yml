@@ -1,0 +1,84 @@
+name: C2 E3 B2 archive verified 2020 EIA930 original source year
+on:
+  workflow_run:
+    workflows: ["C2 E3 B2 REAL EIA930 four BA 2020 full-year sources"]
+    types: [completed]
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: write
+jobs:
+  reconcile-and-publish-source-only:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Retrieve 12 original source-month Action artifacts by exact name
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p outputs/c2_e3_b2_2020_original_downloads
+          source_run=$(gh run list --workflow "c2-e3-b2-real-eia930-2020.yml" --limit 20 --json databaseId,conclusion --jq '[.[] | select(.conclusion == "success")][0].databaseId')
+          if [ -z "$source_run" ] || [ "$source_run" = "null" ]; then
+            echo "No complete successful authentic 2020 month source workflow found" >&2
+            exit 1
+          fi
+          for month in $(seq 1 12); do
+            artifact="c2-e3-b2-real-EIA930-2020-month-${month}-source-only"
+            dest="outputs/c2_e3_b2_2020_original_downloads/2020-$(printf '%02d' "$month")"
+            mkdir -p "$dest"
+            gh run download "$source_run" --name "$artifact" --dir "$dest"
+          done
+      - name: Recompute full-year source hashes, UTC hours and anomalies
+        run: |
+          python -m scripts.c2_e3_b2_reconcile_2024_original_months --year 2020 \
+            --in-dir outputs/c2_e3_b2_2020_original_downloads \
+            --out outputs/c2_e3_b2_2020_source_year_manifest.json
+      - name: Deterministically package all 12 full original-month files
+        shell: bash
+        run: |
+          python - <<'PY'
+          import pathlib,zipfile
+          root=pathlib.Path('outputs/c2_e3_b2_2020_original_downloads')
+          target=pathlib.Path('outputs/c2_e3_b2_2020_release_files')
+          target.mkdir()
+          for month in range(1,13):
+              folder=root/f'2020-{month:02d}'
+              p=target/f'EIA930_original_reported_D_four_BA_2020-{month:02d}_SOURCE_ONLY.zip'
+              with zipfile.ZipFile(p,'w',zipfile.ZIP_DEFLATED,compresslevel=8) as z:
+                  for f in sorted(folder.iterdir()):
+                      if not f.is_file():
+                          raise ValueError('Unexpected extracted nested directory')
+                      zi=zipfile.ZipInfo(f.name,date_time=(2020,1,1,0,0,0))
+                      zi.compress_type=zipfile.ZIP_DEFLATED
+                      z.writestr(zi,f.read_bytes(),compress_type=zipfile.ZIP_DEFLATED,compresslevel=8)
+          PY
+          cp outputs/c2_e3_b2_2020_source_year_manifest.json outputs/c2_e3_b2_2020_release_files/2020_source_year_manifest.json
+      - name: Upload reconciled annual package to Action artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: C2-E3-B2-2020-EIA930-FULL-YEAR-ORIGINAL-SOURCE-ONLY-VERIFIED
+          path: outputs/c2_e3_b2_2020_release_files/
+          retention-days: 30
+          if-no-files-found: error
+      - name: Create durable source-only GitHub Release after 12-month integrity gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="c2-e3-b2-eia930-2020-original-source-only-v1"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release tag exists; refusing replacement of source evidence." >&2
+            exit 1
+          fi
+          gh release create "$tag" outputs/c2_e3_b2_2020_release_files/* \
+            --title "C2 E3 B2 2020 EIA-930 reported D original-source archive (NOT MODEL)" \
+            --notes "Original EIA API response snapshots and derived four-BA monthly source CSVs, with SHA-256/UTC-hour/anomaly audit. This is an acquired historical EIA-930 reported-D source archive, not original publication-vintage proof, not geographically approved ERA5 weather joined data, not model training permission, not blind prediction, and not a reproduction of the missing November 2026 forecast ZIPs. The source-year manifest lists 12 monthly source CSV and original API response hashes. Submitted only after 12-month byte/hour reconciliation."
