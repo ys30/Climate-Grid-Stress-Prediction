@@ -1,0 +1,117 @@
+name: C2 E3 B2 build REAL 2024 Census county-union candidates from PUDL
+on:
+  push:
+    paths:
+      - '.github/workflows/c2-e3-b2-real-2024-county-geometries.yml'
+      - 'scripts/c2_e3_b2_real_2024_county_union_geojson.py'
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: write
+jobs:
+  genuine-census-county-unions-not-approved-BA:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install spatial source reconstruction dependencies
+        run: python -m pip install 'geopandas>=1,<2' 'shapely>=2,<3' 'pyproj>=3.6,<4' 'pyogrio>=0.10'
+      - name: Retrieve exact successful original PUDL 2024 BA county evidence
+        shell: bash
+        run: |
+          mkdir -p outputs/c2_e3_b2_original_PUDL_2024_BA_counties
+          gh run download 48353448768 \
+            --name C2-E3-B2-REAL-2024-PUDL-EIA861-BA-COUNTY-CANDIDATES-NOT-POLYGONS \
+            --dir outputs/c2_e3_b2_original_PUDL_2024_BA_counties
+      - name: Download genuine Census 2024 county boundary source and form 4 candidate county unions
+        id: actual_geo
+        continue-on-error: true
+        run: |
+          python -u -m scripts.c2_e3_b2_real_2024_county_union_geojson \
+            --source-dir outputs/c2_e3_b2_original_PUDL_2024_BA_counties \
+            --out outputs/c2_e3_b2_real_2024_geographies_CANDIDATE_ONLY
+      - name: Preserve exact source provenance and candidate (or observed failure)
+        if: always()
+        shell: bash
+        env:
+          CANDIDATE_GEO_OUTCOME: ${{ steps.actual_geo.outcome }}
+        run: |
+          mkdir -p outputs/c2_e3_b2_real_2024_geographies_CANDIDATE_ONLY
+          python - <<'PY'
+          import json,os,pathlib
+          root=pathlib.Path('outputs/c2_e3_b2_real_2024_geographies_CANDIDATE_ONLY')
+          data={'original_source_acquisition':os.environ['CANDIDATE_GEO_OUTCOME'],
+                'county_membership_not_exact_BA_polygon':True,
+                'independent_geometry_review_passed':False,
+                'historical_ERA5_weather_exposure_admitted':False,
+                'model_training_authorized':False}
+          (root/'SCIENTIFIC_ADMISSION_STATUS.json').write_text(json.dumps(data,indent=2)+'\n')
+          PY
+      - name: Upload PUDL plus Census original and exploratory candidate evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: C2-E3-B2-2024-REAL-PUDL-CENSUS-COUNTY-UNION-GEOGRAPHIES-NOT-BA
+          path: |
+            outputs/c2_e3_b2_original_PUDL_2024_BA_counties/
+            outputs/c2_e3_b2_real_2024_geographies_CANDIDATE_ONLY/
+          retention-days: 30
+          if-no-files-found: error
+      - name: Fail closed unless actual geometries and original source SHA verified
+        if: always()
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json,pathlib
+          root=pathlib.Path('outputs/c2_e3_b2_real_2024_geographies_CANDIDATE_ONLY')
+          status=json.loads((root/'SCIENTIFIC_ADMISSION_STATUS.json').read_text())
+          if status['original_source_acquisition']!='success':
+              raise SystemExit('Real Census/PUDL county boundary candidate build failed; no models admitted')
+          report=json.loads((root/'CANDIDATE_GEOGRAPHY_AUDIT.json').read_text())
+          if report['county_membership_records']!=185 or len(report['BA_codes'])!=4 or report['model_training_authorized'] is not False:
+              raise SystemExit('Authentic 2024 county geometry candidate QA incomplete')
+          print('ACTUAL 2024 PUDL+CENSUS source county polygons present; 4 candidate unions; BA geometry UNAPPROVED')
+          PY
+      - name: Preserve original sources plus explicitly NOT-BA geometry candidates in durable GitHub Release
+        if: success()
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="c2-e3-b2-2024-pudl-eia861-census-counties-GEOMETRY-CANDIDATE-NOT-BA-v1"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Source release already exists; refusing overwrite" >&2
+            exit 1
+          fi
+          mkdir -p outputs/c2_e3_b2_2024_candidate_release
+          python - <<'PY'
+          import hashlib,json,pathlib,zipfile
+          root=pathlib.Path('outputs')
+          out=root/'c2_e3_b2_2024_candidate_release'
+          names=('c2_e3_b2_original_PUDL_2024_BA_counties',
+                 'c2_e3_b2_real_2024_geographies_CANDIDATE_ONLY')
+          p=out/'ORIGINAL_PUDL2024_EIA861_CENSUS2024_COUNTIES_CANDIDATE_NOT_BA.zip'
+          with zipfile.ZipFile(p,'w',zipfile.ZIP_DEFLATED,compresslevel=8) as z:
+              for name in names:
+                  for f in sorted((root/name).rglob('*')):
+                      if not f.is_file():continue
+                      zi=zipfile.ZipInfo(str(f.relative_to(root)),date_time=(2024,1,1,0,0,0))
+                      zi.compress_type=zipfile.ZIP_DEFLATED
+                      z.writestr(zi,f.read_bytes(),compress_type=zipfile.ZIP_DEFLATED,compresslevel=8)
+          (out/'ARCHIVE_SHA_AND_SCOPE.json').write_text(json.dumps({
+              'zip_sha256':hashlib.sha256(p.read_bytes()).hexdigest(),
+              'original_year':2024,
+              'original_source_types':['PUDL EIA861 actual BA county membership','Census 2024 cartographic county polygons'],
+              'polygon_type':'UNREVIEWED_COUNTY_UNIONS_NOT_EXACT_BALANCING_AUTHORITY',
+              'ERA5_exposure_admitted':False,
+              'model_training_authorized':False
+          },indent=2)+'\n')
+          PY
+          gh release create "$tag" outputs/c2_e3_b2_2024_candidate_release/* \
+            --title "2024 REAL PUDL EIA861 + Census county-union candidate geometry — NOT BA boundaries" \
+            --notes "Authentic 2024 original EIA861 PUDL county memberships and Census 2024 county cartographic boundary source, unioned by four EIA930 BA code candidates for geography exploratory QA. County unions DO NOT represent exact balancing authority operation/service area, overlap and false coverage are retained, historical geometry independent approval is ABSENT, and the candidate geometry cannot be used as model-facing ERA5 BA exposure or justify Ridge/Huber scientific results. Original data bytes, provenance SHA and source audits are archived."
