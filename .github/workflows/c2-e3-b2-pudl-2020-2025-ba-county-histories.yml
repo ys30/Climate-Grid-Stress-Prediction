@@ -13,7 +13,7 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        year: [2020, 2021, 2022, ${{ matrix.year }}, 2024, 2025]
+        year: [2020, 2021, 2022, 2023, 2024, 2025]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -22,7 +22,7 @@ jobs:
         with:
           python-version: '3.11'
       - name: Install Polars for official public S3 parquet
-        run: python -m pip install 'polars>=1.18,<2' 'fsspec>=${{ matrix.year }}.10' 's3fs>=${{ matrix.year }}.10'
+        run: python -m pip install 'polars>=1.18,<2' 'fsspec>=2024.10' 's3fs>=2024.10'
       - name: Inspect real PUDL annual BA ID and original county rows
         id: source
         continue-on-error: true
