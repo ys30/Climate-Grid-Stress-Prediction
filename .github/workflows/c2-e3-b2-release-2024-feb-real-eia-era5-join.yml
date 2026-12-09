@@ -1,0 +1,128 @@
+name: C2 E3 B2 release SHA-verified real 2024 Feb 696h EIA ERA5 source join
+on:
+  push:
+    paths:
+      - '.github/workflows/c2-e3-b2-release-2024-feb-real-eia-era5-join.yml'
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: write
+jobs:
+  archive-source-only-paired-evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Download actual passed source-join artifact from fixed successful run
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence/c2_e3_b2_real_feb2024
+          gh run download 48193350069 \
+            --name C2-E3-B2-REAL-EIA930-ARCO-ERA5-2024-FEB-696h-SINGLE-CELL-NOT-BA \
+            --dir evidence/c2_e3_b2_real_feb2024
+      - name: Independently verify source bytes and UTC joined rows before publishing
+        shell: bash
+        run: |
+          python - <<'PY'
+          import csv,hashlib,json,pathlib
+          from datetime import datetime,timedelta,timezone
+          root=pathlib.Path('evidence/c2_e3_b2_real_feb2024')
+          paired=root/'CISO_EIA930_ARCO_ERA5_FEB2024_696h_SINGLE_GRIDCELL_DIAGNOSTIC.csv'
+          m=json.loads(paired.with_suffix('.manifest.json').read_text())
+          status=json.loads((root/'SOURCE_JOIN_ADMISSION.json').read_text())
+          eia=root/'eia'/'EIA930_REAL_FOUR_BA_2024-02.csv'
+          em=json.loads((root/'eia'/'MANIFEST.json').read_text())
+          weather=root/'arco_2024_02_sacramento_single_gridcell.csv'
+          wm=json.loads(weather.with_suffix('.manifest.json').read_text())
+          sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+          assert sha(eia)==em['source_csv_sha256']==m['eia_original_month_csv_sha256']
+          assert sha(weather)==wm['sha256_csv']==m['era5_original_gridcell_csv_sha256']
+          assert sha(paired)==m['paired_source_csv_sha256']==status['true_csv_sha256']
+          assert m['paired_hours']==696==status['paired_hours']
+          assert status['original_manifest_sha_matches'] is True
+          assert m['BA_weather_spatial_exposure_approved'] is False
+          assert m['model_training_authorized'] is False
+          assert m['forecast_validation_executed'] is False
+          assert wm['is_CISO_BA_weather_exposure'] is False
+          with paired.open(newline='',encoding='utf-8') as f:
+              rows=list(csv.DictReader(f))
+          assert len(rows)==696
+          expected=[(datetime(2024,2,1,tzinfo=timezone.utc)+timedelta(hours=h)).strftime('%Y-%m-%dT%H:%M:%SZ') for h in range(696)]
+          assert [r['timestamp_utc'] for r in rows]==expected
+          for r in rows:
+              assert (datetime.strptime(r['EIA_original_hour_ending_UTC'],'%Y-%m-%dT%H').replace(tzinfo=timezone.utc)
+                      -datetime.strptime(r['timestamp_utc'],'%Y-%m-%dT%H:%M:%SZ').replace(tzinfo=timezone.utc))==timedelta(hours=1)
+          original_json=sorted((root/'eia').glob('EIA930_RAW_*_2024-02.json'))
+          assert len(original_json)==4
+          for f in original_json:
+              ba=f.name.split('_')[2]
+              record=next(x for x in em['source_raw_response_checks'] if x['ba']==ba)
+              assert sha(f)==record['source_raw_api_response_sha256']
+          review={
+              'status':'ORIGINAL_HOURLY_SOURCES_AND_JOIN_VERIFIED_DIAGNOSTIC_ONLY',
+              'source_join_run_id':48193350069,
+              'months':['2024-02'],
+              'matched_hours':696,
+              'BA':'CISO',
+              'source_EIA_csv_sha256':sha(eia),
+              'source_ARCO_ERA5_csv_sha256':sha(weather),
+              'paired_csv_sha256':sha(paired),
+              'original_EIA_four_JSON_responses_verified':True,
+              'ERA5_single_gridcell_not_BA_exposure':True,
+              'original_ARCO_Zarr_store_bytes_frozen':False,
+              'historical_BA_geography_approved':False,
+              'model_training_authorized':False,
+              'forecast_skill_claimed':False
+          }
+          (root/'INDEPENDENT_2024_FEB_EIA_ERA5_SOURCE_AUDIT.json').write_text(json.dumps(review,indent=2)+'\n')
+          print(json.dumps(review,indent=2))
+          PY
+      - name: Archive verified source data as a single self-contained ZIP
+        shell: bash
+        run: |
+          python - <<'PY'
+          import pathlib,zipfile,hashlib,json
+          root=pathlib.Path('evidence/c2_e3_b2_real_feb2024')
+          out=pathlib.Path('evidence/verified_release')
+          out.mkdir(parents=True)
+          target=out/'EIA930_CISO_ARCO_ERA5_REAL_FEB2024_696H_SINGLE_GRIDCELL_NOT_BA.zip'
+          with zipfile.ZipFile(target,'w',zipfile.ZIP_DEFLATED,compresslevel=8) as archive:
+              for p in sorted(root.rglob('*')):
+                  if not p.is_file():continue
+                  rel=p.relative_to(root).as_posix()
+                  zi=zipfile.ZipInfo(rel,date_time=(2024,2,1,0,0,0))
+                  zi.compress_type=zipfile.ZIP_DEFLATED
+                  archive.writestr(zi,p.read_bytes(),compress_type=zipfile.ZIP_DEFLATED,compresslevel=8)
+          meta={'archive_sha256':hashlib.sha256(target.read_bytes()).hexdigest(),
+                'archive_file':target.name,
+                'source_scope':'696 actual CISO EIA demand / one real ERA5 grid-cell temperature UTC pairs',
+                'is_BA_wide_weather_exposure':False,'model_training_admitted':False}
+          (out/'ARCHIVE_DIGEST_AND_SCOPE.json').write_text(json.dumps(meta,indent=2)+'\n')
+          print(json.dumps(meta,indent=2))
+          PY
+      - name: Upload backed-up verified source evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: C2-E3-B2-2024-FEB-696H-EIA-ERA5-SOURCE-JOIN-REHASHED
+          path: evidence/verified_release/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Create non-overwriting durable source-diagnostic GitHub Release
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="c2-e3-b2-real-ciso-eia-arco-era5-feb2024-696h-single-cell-v1"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release already exists; refusing overwrite" >&2
+            exit 1
+          fi
+          gh release create "$tag" evidence/verified_release/* \
+            --title "REAL CISO EIA × ARCO ERA5 Feb 2024 696h UTC source diagnostic (SINGLE CELL, NOT BA)" \
+            --notes "Verified 696 matched actual historical EIA demand/one gridcell public ARCO ERA5 UTC hours using archived original EIA API JSON responses, manifest SHA256 and ERA5 source CSV. This does NOT validate historical CISO-wide BA temperature, original issuance weather vintage, approved polygon geography, model train/validation, forecasting skill, or causal climate attribution. The public ARCO Zarr upstream storage is not independently frozen; derived sampled observations, hashes, and joined output are preserved in this Release."
