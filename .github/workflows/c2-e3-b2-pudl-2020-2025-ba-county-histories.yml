@@ -1,0 +1,73 @@
+name: C2 E3 B2 REAL PUDL BA county histories 2020-2025
+on:
+  push:
+    paths:
+      - '.github/workflows/c2-e3-b2-pudl-2020-2025-ba-county-histories.yml'
+      - 'scripts/c2_e3_b2_pudl_eia861_ba_county_candidate.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect-real-annual-BA-EIA861-county-mapping:
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        year: [2020, 2021, 2022, ${{ matrix.year }}, 2024, 2025]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install Polars for official public S3 parquet
+        run: python -m pip install 'polars>=1.18,<2' 'fsspec>=${{ matrix.year }}.10' 's3fs>=${{ matrix.year }}.10'
+      - name: Inspect real PUDL annual BA ID and original county rows
+        id: source
+        continue-on-error: true
+        run: |
+          python -m scripts.c2_e3_b2_pudl_eia861_ba_county_candidate \
+            --year "${{ matrix.year }}" --out outputs/c2_e3_b2_pudl_${{ matrix.year }}_county_candidates
+      - name: Always archive source candidate metadata or diagnostic failure
+        if: always()
+        shell: bash
+        env:
+          SOURCE_OUTCOME: ${{ steps.source.outcome }}
+        run: |
+          python - <<'PY'
+          import json,os,pathlib
+          root=pathlib.Path('outputs/c2_e3_b2_pudl_${{ matrix.year }}_county_candidates')
+          root.mkdir(parents=True,exist_ok=True)
+          status={'source_outcome':os.environ['SOURCE_OUTCOME'],
+                  'model_training_authorized':False,'BA_geometry_approved':False,
+                  'real_county_geometry_downloaded':False,
+                  'source_publication_vintage_frozen':False}
+          p=root/'SOURCE_AUDIT.json'
+          if p.exists():
+              m=json.loads(p.read_text())
+              status['source_status']=m['status']
+              status['candidate_source_county_rows']=m.get('candidate_source_county_rows',0)
+              status['BA_county_counts']=m.get('BA_county_counts',{})
+          (root/'ACQUISITION_STATUS.json').write_text(json.dumps(status,indent=2)+'\n')
+          print(json.dumps(status,indent=2))
+          PY
+      - name: Upload candidate county evidence, no unapproved ERA5 weight
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: C2-E3-B2-REAL-${{ matrix.year }}-PUDL-EIA861-BA-COUNTY-CANDIDATES-NOT-POLYGONS
+          path: outputs/c2_e3_b2_pudl_${{ matrix.year }}_county_candidates/
+          retention-days: 30
+          if-no-files-found: error
+      - name: Require actual matching original county data and fail closed
+        if: always()
+        run: |
+          python - <<'PY'
+          import json,pathlib
+          p=pathlib.Path('outputs/c2_e3_b2_pudl_${{ matrix.year }}_county_candidates/ACQUISITION_STATUS.json')
+          d=json.loads(p.read_text())
+          if d['source_outcome']!='success' or not d.get('candidate_source_county_rows') or len(d.get('BA_county_counts',{}))!=4:
+              raise SystemExit('Year-specific original PUDL BA-county candidate not acquired')
+          print('REAL PUDL FOUR BA COUNTY SOURCE CANDIDATES VERIFIED. MODEL TRAINING PROHIBITED.')
+          PY
