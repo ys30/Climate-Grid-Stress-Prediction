@@ -58,3 +58,21 @@ Obtain an official-year EIA-861/PUDL output (year 2024 as first case) with actua
 **Actual GitHub work now triggered:** `scripts/c2_e3_b2_pudl_eia861_ba_county_candidate.py` and `.github/workflows/c2-e3-b2-pudl-2024-ba-counties.yml` request the two documented original PUDL parquet tables, take **2024 only**, independently join actual BA four-letter identifiers to EIA numeric IDs and then to original county FIPS. The runner must produce SHA-tagged candidate county CSV and a separate audit reporting county coverage and overlaps for AZPS/BPAT/CISO/SRP. It fails closed on missing/duplicate BA IDs or source schema errors. Workflow: https://github.com/ys30/Climate-Grid-Stress-Prediction/actions/runs/48353448768
 
 **Execution status at writing: queued, results unobserved.** This code is not itself evidence the four annual numeric crosswalks and county lists exist. No actual county geometry bytes, GeoParquet BA polygons, year-wise spatial overlaps, or area-weighted ERA5 exposures have been obtained or independently approved as part of this acquisition attempt. PUDL `nightly` is mutable; downstream full-source archival and pinned PUDL release provenance remain prerequisites.
+
+## December 9: empirical 2024 PUDL county membership verified; first actual county polygon assembly triggered
+
+The [real EIA861/PUDL 2024 county source acquisition #48353448768](https://github.com/ys30/Climate-Grid-Stress-Prediction/actions/runs/48353448768) **completed successfully**. Its actual [source artifact #16310166367](https://github.com/ys30/Climate-Grid-Stress-Prediction/actions/runs/48353448768/artifacts/16310166367) contains a source candidate CSV plus the source and execution audits. Recorded results, from actual GitHub runner logs, are:
+
+| EIA-930 candidate BA | 2024 same-year EIA-861 BA numeric ID | County member rows |
+|---|---:|---:|
+| AZPS | 803 | 15 |
+| BPAT | 1738 | 109 |
+| CISO | 2775 | 58 |
+| SRP | 16572 | 3 |
+| **Total** | | **185** |
+
+Source candidate CSV runner SHA256: `262effd4d02900ad4630e434c58f272b1067bc4e0acfc5607f208559f7743e65`. Actual PUDL `nightly` source retrieval timestamp was `2026-12-09T16:50:08.060430+00:00`; this is a retrieval time, **not** proof of frozen upstream source-table versions. There are 3 multiply-associated county FIPS: `04007`, `04013`, `04021`. Their shared BA associations require explicit review rather than automatic exclusive allocation.
+
+**Geography progression:** `scripts/c2_e3_b2_real_2024_county_union_geojson.py` and [candidate geographic assembly workflow #48359210225](https://github.com/ys30/Climate-Grid-Stress-Prediction/actions/runs/48359210225) now independently download the original 185-row verified PUDL evidence artifact and the real U.S. Census 2024 cartographic counties (`cb_2024_us_county_500k.zip`; original source byte SHA recorded) and join county FIPS to actual 2024 Census county polygon geometries. For each of four EIA BA candidates, a simple union of its source-mapped counties is saved as GeoJSON and pairwise overlap is measured in EPSG:5070 equal-area projection. A new source evidence Release is permitted only after all original source hash/BA/FIPS/overlap/geometry QA checks pass; the source-run status was **queued** at this report update. **Do not claim polygons successfully obtained or Release completed until the actual runner confirms.**
+
+**Methodological limitation:** An EIA-861 county reported as associated with a balancing authority may contain multiple balancing authorities' service territories. The county-union geometry includes whole county polygons, is intentionally labeled **CANDIDATE, not historic BA control area**, and therefore can exaggerate spatial footprint and cross-BA overlap. Such exploratory inferred boundaries are **not approved** for physically representative ERA5 BA-wide weather exposure, even if the Census geometry build succeeds. Independent boundary interpretation and sensitivity assessment against contemporary HIFLD polygons remain outstanding. No model training authorization is implied by public Census geometries or a successful data pipeline.
