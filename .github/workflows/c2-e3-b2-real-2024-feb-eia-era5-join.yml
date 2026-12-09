@@ -1,0 +1,105 @@
+name: C2 E3 B2 REAL 2024 Feb EIA930 Release and ARCO ERA5 696h UTC join
+on:
+  push:
+    paths:
+      - '.github/workflows/c2-e3-b2-real-2024-feb-eia-era5-join.yml'
+      - 'scripts/c2_e3_b2_join_real_2024_feb_eia_era5.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  original-month-single-gridcell-source-join:
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install authentic public ARCO ERA5 Zarr dependencies
+        run: python -m pip install 'xarray>=2024.5' 'zarr>=3,<4' 'gcsfs>=2025.3' 'numpy>=1.26'
+      - name: Download February 2024 immutable archived EIA original source-only ZIP
+        shell: bash
+        run: |
+          mkdir -p evidence/c2_e3_b2_real_feb2024/eia
+          gh release download c2-e3-b2-eia930-2024-original-source-only-v1 \
+            --pattern 'EIA930_original_reported_D_four_BA_2024-02_SOURCE_ONLY.zip' \
+            --dir evidence/c2_e3_b2_real_feb2024/eia
+          python - <<'PY'
+          import pathlib,zipfile
+          z=next(pathlib.Path('evidence/c2_e3_b2_real_feb2024/eia').glob('*.zip'))
+          with zipfile.ZipFile(z) as f:
+              names=f.namelist()
+              if not names or any('/' in n or '..' in n for n in names):
+                  raise ValueError('Unexpected original EIA archived member paths')
+              f.extractall(z.parent)
+          print('Original EIA source files',sorted(names))
+          PY
+      - name: Obtain complete 696-hour real ARCO ERA5 single-cell original
+        id: era5
+        continue-on-error: true
+        run: |
+          python -u -m src.c2_era5_public_monthly_probe \
+            --output evidence/c2_e3_b2_real_feb2024/arco_2024_02_sacramento_single_gridcell.csv
+      - name: Exactly join CISO original EIA demand to real ERA5 UTC hour-start
+        id: join
+        if: steps.era5.outcome == 'success'
+        continue-on-error: true
+        run: |
+          python -m scripts.c2_e3_b2_join_real_2024_feb_eia_era5 \
+            evidence/c2_e3_b2_real_feb2024/eia/EIA930_REAL_FOUR_BA_2024-02.csv \
+            evidence/c2_e3_b2_real_feb2024/eia/MANIFEST.json \
+            evidence/c2_e3_b2_real_feb2024/arco_2024_02_sacramento_single_gridcell.csv \
+            evidence/c2_e3_b2_real_feb2024/arco_2024_02_sacramento_single_gridcell.manifest.json \
+            evidence/c2_e3_b2_real_feb2024/CISO_EIA930_ARCO_ERA5_FEB2024_696h_SINGLE_GRIDCELL_DIAGNOSTIC.csv
+      - name: Verify paired evidence does not claim BA temperature or model results
+        if: always()
+        shell: bash
+        env:
+          ERA5_RESULT: ${{ steps.era5.outcome }}
+          JOIN_RESULT: ${{ steps.join.outcome }}
+        run: |
+          python - <<'PY'
+          import csv,hashlib,json,os,pathlib
+          root=pathlib.Path('evidence/c2_e3_b2_real_feb2024')
+          p=root/'CISO_EIA930_ARCO_ERA5_FEB2024_696h_SINGLE_GRIDCELL_DIAGNOSTIC.csv'
+          status={'ERA5_source_outcome':os.environ['ERA5_RESULT'],
+                  'source_join_outcome':os.environ['JOIN_RESULT'],
+                  'BA_weather_spatial_exposure_approved':False,
+                  'ERA5_represents_whole_CISO_BA':False,
+                  'model_training_authorized':False,'forecast_skill_verified':False}
+          if p.is_file():
+              m=json.loads(p.with_suffix('.manifest.json').read_text())
+              with p.open(newline='') as f: count=sum(1 for _ in csv.DictReader(f))
+              status.update(paired_hours=count,
+                            true_csv_sha256=hashlib.sha256(p.read_bytes()).hexdigest(),
+                            original_manifest_sha_matches=m['paired_source_csv_sha256']==hashlib.sha256(p.read_bytes()).hexdigest(),
+                            all_696_hours_matched=(count==696))
+          else:
+              status['note']='No actual source-matched 696-hour panel acquired'
+          root.mkdir(parents=True,exist_ok=True)
+          (root/'SOURCE_JOIN_ADMISSION.json').write_text(json.dumps(status,indent=2)+'\n')
+          print(json.dumps(status,indent=2))
+          PY
+      - name: Preserve EIA original source files, real ERA5 single gridcell and exact match diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: C2-E3-B2-REAL-EIA930-ARCO-ERA5-2024-FEB-696h-SINGLE-CELL-NOT-BA
+          path: evidence/c2_e3_b2_real_feb2024/
+          retention-days: 30
+          if-no-files-found: warn
+      - name: Fail closed until real source join matches 696 UTC hours
+        if: always()
+        run: |
+          python - <<'PY'
+          import json,pathlib
+          p=pathlib.Path('evidence/c2_e3_b2_real_feb2024/SOURCE_JOIN_ADMISSION.json')
+          s=json.loads(p.read_text())
+          if s['ERA5_source_outcome']!='success' or s['source_join_outcome']!='success' or not s.get('all_696_hours_matched') or not s.get('original_manifest_sha_matches'):
+              raise SystemExit('Real CISO/EIA-ERA5 source join not admitted; see artifact and logs')
+          print('VERIFIED 696 REAL UTC EIA930×single-gridcell ERA5 source rows, NO spatial BA/model admission')
+          PY
