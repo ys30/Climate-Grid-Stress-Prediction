@@ -1,0 +1,48 @@
+name: C2 E3 B2 authentic public PASDA HIFLD Control Areas original ZIP source audit
+on:
+  push:
+    paths:
+      - '.github/workflows/c2-e3-b2-pasda-hifld-original-control-areas.yml'
+      - 'scripts/c2_e3_b2_fetch_real_pasda_hifld_control_areas.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  true-HIFLD-control-areas-original-shapefile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install genuine geospatial source-audit dependencies
+        run: python -m pip install 'geopandas>=1,<2' 'shapely>=2,<3' 'pyogrio>=0.10' 'pyproj>=3.6,<4'
+      - name: Download original PASDA HIFLD Control Areas 20 MB shapefile and inspect western BA attributes
+        id: source
+        continue-on-error: true
+        run: |
+          python -m scripts.c2_e3_b2_fetch_real_pasda_hifld_control_areas \
+            --out evidence/c2_e3_b2_pasda_original_hifld
+      - name: Preserve original ZIP and metadata even when the source cannot be admitted
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: C2-E3-B2-PASDA-HIFLD-ORIGINAL-CONTROL-AREAS-UNREVIEWED-SOURCE
+          path: evidence/c2_e3_b2_pasda_original_hifld/
+          retention-days: 30
+          if-no-files-found: error
+      - name: Fail unless original complete real shapefile has western US features
+        if: always()
+        run: |
+          python - <<'PY'
+          import json,pathlib
+          p=pathlib.Path('evidence/c2_e3_b2_pasda_original_hifld/REAL_HIFLD_SOURCE_FIELD_AND_WESTERN_SCOPE_AUDIT.json')
+          a=json.loads(p.read_text())
+          assert a['B2_model_training_authorized'] is False
+          assert a['HIFLD_PUDL_spatial_comparison_executed'] is False
+          assert a['AZPS_BPAT_CISO_SRP_feature_crosswalk_verified'] is False
+          if not a['real_shapefile_zip_downloaded'] or not a['layer_is_nationwide_verified']:
+              raise SystemExit('Authentic full-western coverage Control Areas shapefile not yet obtained')
+          print('ACTUAL HIFLD POLYGONS ACCESSIBLE; metadata/field audit only; no BA model admission.')
+          PY
