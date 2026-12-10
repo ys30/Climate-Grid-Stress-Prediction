@@ -34,7 +34,13 @@ jobs:
           import zipfile,pathlib
           path=next(pathlib.Path("evidence/pudl2024").glob("*.zip"))
           with zipfile.ZipFile(path) as z:
-              z.extractall("evidence/pudl2024/extracted",filter="data")
+              root=pathlib.Path("evidence/pudl2024/extracted").resolve()
+              root.mkdir(parents=True,exist_ok=True)
+              for entry in z.infolist():
+                  target=(root/entry.filename).resolve()
+                  if not target.is_relative_to(root): raise ValueError("Unsafe ZIP path")
+                  if ((entry.external_attr >> 16) & 0o170000)==0o120000: raise ValueError("ZIP symlink rejected")
+              z.extractall(root)
           PY
       - name: Verify actual four BA original source and run independent spatial contrast
         run: |
