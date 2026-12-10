@@ -1,0 +1,77 @@
+name: C2 E3 B2 HIFLD make_valid versus buffer zero geometry sensitivity
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/c2-e3-b2-hifld-topology-repair-sensitivity.yml'
+      - 'scripts/c2_e3_b2_hifld_topology_repair_sensitivity.py'
+permissions:
+  contents: read
+jobs:
+  original-source-contrast-not-model-admission:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install geopandas and topology dependencies
+        run: python -m pip install 'geopandas>=1,<2' 'shapely>=2,<3' 'pyogrio>=0.10' 'pyproj>=3.6,<4'
+      - name: Obtain full original PASDA national HIFLD ZIP and hash
+        run: |
+          python -m scripts.c2_e3_b2_fetch_real_pasda_hifld_control_areas --out evidence/hifld-original
+      - name: Download immutable archived 2024 PUDL and Census candidate source
+        run: |
+          mkdir -p evidence/pudl2024
+          gh release download c2-e3-b2-2024-pudl-eia861-census-counties-GEOMETRY-CANDIDATE-NOT-BA-v1 \
+            --pattern ORIGINAL_PUDL2024_EIA861_CENSUS2024_COUNTIES_CANDIDATE_NOT_BA.zip \
+            --dir evidence/pudl2024
+          python - <<'PY'
+          import zipfile,pathlib
+          path=next(pathlib.Path("evidence/pudl2024").glob("*.zip"))
+          with zipfile.ZipFile(path) as z:
+              root=pathlib.Path("evidence/pudl2024/extracted").resolve()
+              root.mkdir(parents=True,exist_ok=True)
+              for entry in z.infolist():
+                  target=(root/entry.filename).resolve()
+                  if not target.is_relative_to(root): raise ValueError("Unsafe ZIP path")
+                  if ((entry.external_attr >> 16) & 0o170000)==0o120000: raise ValueError("ZIP symlink rejected")
+              z.extractall(root)
+          PY
+      - name: Verify actual four BA original source and run independent spatial contrast
+        run: |
+          python -m scripts.c2_e3_b2_hifld_topology_repair_sensitivity \
+            --hifld-zip evidence/hifld-original/ORIGINAL_PASDA_HIFLD_Control_Areas.zip \
+            --county-geojson evidence/pudl2024/extracted/c2_e3_b2_real_2024_geographies_CANDIDATE_ONLY/PUDL_EIA861_CENSUS_2024_FOUR_BA_COUNTY_UNIONS_UNAPPROVED.geojson \
+            --county-audit evidence/pudl2024/extracted/c2_e3_b2_real_2024_geographies_CANDIDATE_ONLY/CANDIDATE_GEOGRAPHY_AUDIT.json \
+            --out evidence/HIFLD_REPAIR_METHOD_SENSITIVITY_NOT_ADMITTED.json
+      - name: Refuse scientific admission from geography contrast
+        run: |
+          python - <<'PY'
+          import json
+          d=json.load(open("evidence/HIFLD_REPAIR_METHOD_SENSITIVITY_NOT_ADMITTED.json"))
+          assert len(d["ba_results"])==4
+          assert d["ERA5_area_weights_approved"] is False
+          assert d["E3_B2_model_training_authorized"] is False
+          assert d["historical_operational_BA_geometry_approved"] is False
+          for ba,v in d["ba_results"].items():
+              assert 0<=v["methods"]["make_valid_polygonal"]["iou"]<=1
+              assert 0<=v["methods"]["buffer_zero_polygonal"]["iou"]<=1
+              assert 0<=v["make_valid_vs_buffer_zero"]["method_to_method_iou"]<=1
+          print("FOUR actual source contrasts computed; NO geospatial scientific model admission.")
+          PY
+      - name: Preserve original source and comparison for independent audit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: C2-E3-B2-HIFLD-REPAIR-METHOD-SENSITIVITY-SOURCE-ONLY
+          path: |
+            evidence/HIFLD_REPAIR_METHOD_SENSITIVITY_NOT_ADMITTED.json
+            evidence/hifld-original/REAL_HIFLD_SOURCE_FIELD_AND_WESTERN_SCOPE_AUDIT.json
+            evidence/pudl2024/*.zip
+          if-no-files-found: warn
+          retention-days: 30
