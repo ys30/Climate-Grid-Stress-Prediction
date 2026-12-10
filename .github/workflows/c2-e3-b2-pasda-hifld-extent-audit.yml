@@ -1,0 +1,42 @@
+name: C2 E3 B2 independent PASDA HIFLD control-area geographic suitability
+on:
+  push:
+    paths:
+      - '.github/workflows/c2-e3-b2-pasda-hifld-extent-audit.yml'
+      - 'scripts/c2_e3_b2_pasda_hifld_geo_eligibility.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  evaluate-original-hifld-derived-map-extent:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Retrieve actual PASDA HIFLD-derived Control Areas metadata and test four western BA anchors
+        run: |
+          python -m scripts.c2_e3_b2_pasda_hifld_geo_eligibility --out evidence/c2_e3_b2_pasda_hifld_layer31
+      - name: Upload source metadata and real inclusion/exclusion audit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: C2-E3-B2-HIFLD-PASDA-CONTROL-AREAS-GEOGRAPHIC-ELIGIBILITY-NOT-BA-COMPARISON
+          path: evidence/c2_e3_b2_pasda_hifld_layer31/
+          retention-days: 30
+          if-no-files-found: error
+      - name: Fail closed if original layer not obtained, or model admission flags wrong
+        if: always()
+        run: |
+          python - <<'PY'
+          import json,pathlib
+          p=pathlib.Path("evidence/c2_e3_b2_pasda_hifld_layer31/GEOGRAPHIC_ELIGIBILITY_NOT_MODEL_ADMISSION.json")
+          data=json.loads(p.read_text())
+          assert data["ERA5_model_exposure_authorized"] is False
+          assert data["HIFLD_vs_PUDL_IoU_calculated"] is False
+          if not data["actual_layer_metadata_acquired"]:
+              raise SystemExit("Original HIFLD-derived layer metadata unavailable, audit status preserved")
+          print("Source-authenticated layer geographic suitability:",data["spatial_suitability"]["suitability"])
+          PY
