@@ -1,0 +1,42 @@
+name: C2 E3 B2 verify HIFLD national Control Areas archived ZIP source
+on:
+  push:
+    paths:
+      - '.github/workflows/c2-e3-b2-hifld-source-availability.yml'
+      - 'scripts/c2_e3_b2_hifld_control_areas_source_probe.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  original-control-area-public-archive-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Probe actual licensed archive download, never confuse HTML terms with geospatial ZIP
+        run: |
+          python -m scripts.c2_e3_b2_hifld_control_areas_source_probe --out evidence/c2_e3_b2_hifld_source
+      - name: Upload actual binary ZIP if obtained or precise access blocker if not
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: C2-E3-B2-HIFLD-CONTROL-AREAS-ARCHIVE-SOURCE-ACCESS-FORENSICS
+          path: evidence/c2_e3_b2_hifld_source/
+          retention-days: 30
+          if-no-files-found: warn
+      - name: Report acquisition status without claiming BA boundary or training success
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json,pathlib
+          p=pathlib.Path('evidence/c2_e3_b2_hifld_source/HIFLD_SOURCE_AVAILABILITY_AUDIT.json')
+          status=json.loads(p.read_text())
+          assert status['model_training_authorized'] is False
+          assert status['historical_BA_geography_approved'] is False
+          print("ORIGINAL_HIFLD_SOURCE_AVAILABILITY",json.dumps(status,sort_keys=True))
+          if not status['verified_zip_source']:
+              print("NO HIFLD boundary data acquired: access evidence recorded; no spurious spatial comparison.")
+          PY
