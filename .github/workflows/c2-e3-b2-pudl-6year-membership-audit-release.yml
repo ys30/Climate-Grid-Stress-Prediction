@@ -1,0 +1,99 @@
+name: C2 E3 B2 six-year authentic PUDL BA county FIPS change audit and source archive
+on:
+  push:
+    paths:
+      - '.github/workflows/c2-e3-b2-pudl-6year-membership-audit-release.yml'
+      - 'scripts/c2_e3_b2_reconcile_sixyear_pudl_counties.py'
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: write
+jobs:
+  verified-sixyear-source-change-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Download the exact completed 2020–2025 real PUDL yearly sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          for year in $(seq 2020 2025); do
+            dest="evidence/c2_e3_b2_pudl_sixyear_originals/$year"
+            mkdir -p "$dest"
+            gh run download 48387844152 \
+              --name "C2-E3-B2-REAL-${year}-PUDL-EIA861-BA-COUNTY-CANDIDATES-NOT-POLYGONS" \
+              --dir "$dest"
+          done
+      - name: Recompute original CSV SHA and compare exact six-year BA x county sets
+        run: |
+          python -m scripts.c2_e3_b2_reconcile_sixyear_pudl_counties \
+            --input-root evidence/c2_e3_b2_pudl_sixyear_originals \
+            --out evidence/c2_e3_b2_pudl_sixyear_FIPS_CHANGES_SOURCE_ONLY.json
+      - name: Verify scientific source-only gate is never bypassed
+        run: |
+          python - <<'PY'
+          import json,pathlib
+          r=json.loads(pathlib.Path('evidence/c2_e3_b2_pudl_sixyear_FIPS_CHANGES_SOURCE_ONLY.json').read_text())
+          assert r['status']=='SIX_YEAR_SOURCE_HASH_AND_FIPS_MEMBERSHIP_RECONCILED_NOT_BA_GEOGRAPHY'
+          assert r['years_verified']==6
+          assert len(r['adjacent_year_FIPS_changes'])==5
+          assert r['county_memberships_prove_BA_control_area_unchanged'] is False
+          assert r['independent_BA_geography_review_approved'] is False
+          assert r['HIFLD_overlap_independently_reconciled'] is False
+          assert r['B2_Ridge_Huber_training_authorized'] is False
+          print("Six source years verified; county membership changes measured; BA geometry and B2 model still unapproved.")
+          PY
+      - name: Preserve six exact retrieved source artifacts and observed FIPS differences
+        uses: actions/upload-artifact@v4
+        with:
+          name: C2-E3-B2-PUDL-REAL-2020-2025-BA-COUNTY-FIPS-SOURCE-AND-CHANGE-AUDIT
+          path: |
+            evidence/c2_e3_b2_pudl_sixyear_originals/
+            evidence/c2_e3_b2_pudl_sixyear_FIPS_CHANGES_SOURCE_ONLY.json
+          retention-days: 30
+          if-no-files-found: error
+      - name: Package six real PUDL source-year CSV/manifest/status sets and report reproducibly
+        shell: bash
+        run: |
+          python - <<'PY'
+          import hashlib,json,pathlib,zipfile
+          root=pathlib.Path('evidence')
+          target=root/'c2_e3_b2_pudl_sixyear_release'
+          target.mkdir()
+          out=target/'PUDL_REAL_EIA861_2020-2025_BA_COUNTY_MEMBERSHIPS_SOURCE_ONLY.zip'
+          originals=root/'c2_e3_b2_pudl_sixyear_originals'
+          manifest=root/'c2_e3_b2_pudl_sixyear_FIPS_CHANGES_SOURCE_ONLY.json'
+          files=sorted(p for p in originals.rglob('*') if p.is_file())+[manifest]
+          with zipfile.ZipFile(out,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=8) as z:
+              for f in files:
+                  zi=zipfile.ZipInfo(f.relative_to(root).as_posix(),date_time=(2020,1,1,0,0,0))
+                  zi.compress_type=zipfile.ZIP_DEFLATED
+                  z.writestr(zi,f.read_bytes(),compress_type=zipfile.ZIP_DEFLATED,compresslevel=8)
+          (target/'SHA256_AND_LIMITATIONS.json').write_text(json.dumps({
+            'zip_sha256':hashlib.sha256(out.read_bytes()).hexdigest(),
+            'six_year_manifest_sha256':hashlib.sha256(manifest.read_bytes()).hexdigest(),
+            'source':'PUDL nightly EIA-861 original-source table retrievals, one per year',
+            'PUDL_upstream_nightly_byte_snapshot_immutable':False,
+            'geographic_scope':'county-member lists NOT historical BA polygons',
+            'ERA5_weight_approval':False,'B2_training_authorized':False
+          },indent=2)+'\n')
+          PY
+      - name: Create non-overwriting permanent source-history audit GitHub Release
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="c2-e3-b2-pudl-eia861-real-2020-2025-county-membership-audit-NOT-BA-geometry-v1"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Existing release: refuse overwrite" >&2
+            exit 1
+          fi
+          gh release create "$tag" evidence/c2_e3_b2_pudl_sixyear_release/* \
+            --title "Real PUDL EIA-861 2020-2025 six-year BA-county source membership audit (NOT BA geometry)" \
+            --notes "Original six independent annual source candidates and SHA256-verified 4 BA county lists. Exact BA×FIPS additions/deletions were recomputed, not inferred from equal row counts. Upstream PUDL nightly parquet byte identity is NOT fixed. County-level inferred BA coverage IS NOT a real BA balancing-control area, contains overlapping county memberships, and is NOT approved for ERA5 spatial weights, modeling or forecasting. Refer to original 2024 PUDL/Census candidate geography release and BA geography Issue #3."
