@@ -85,15 +85,46 @@ jobs:
             'ERA5_weight_approval':False,'B2_training_authorized':False
           },indent=2)+'\n')
           PY
-      - name: Create non-overwriting permanent source-history audit GitHub Release
+      - name: Publish verified evidence and safely recover empty draft on transient GitHub 500
         shell: bash
         run: |
           set -euo pipefail
           tag="c2-e3-b2-pudl-eia861-real-2020-2025-county-membership-audit-NOT-BA-geometry-v1"
-          if gh release view "$tag" >/dev/null 2>&1; then
-            echo "Existing release: refuse overwrite" >&2
+          title="Real PUDL EIA-861 2020-2025 six-year BA-county source membership audit (NOT BA geometry)"
+          notes="Six SHA-verified year-specific PUDL source candidate tables and exact per-BA county FIPS comparisons. County list equality is NOT proof of true BA polygon stability; upstream nightly source parquet is not immutable; no ERA5 model/exposure approval."
+          # A GitHub 500 may create an empty draft before the CLI reports failure.
+          # Recover only THAT draft. Never overwrite an existing published release.
+          existing="$(gh api "repos/$GH_REPO/releases?per_page=100" --jq '[.[] | select(.tag_name=="c2-e3-b2-pudl-eia861-real-2020-2025-county-membership-audit-NOT-BA-geometry-v1")][0] // {}')"
+          if [ "$(jq -r '.id // empty' <<<"$existing")" != "" ]; then
+            draft="$(jq -r '.draft' <<<"$existing")"
+            asset_count="$(jq -r '.assets | length' <<<"$existing")"
+            if [ "$draft" != "true" ] || [ "$asset_count" != "0" ]; then
+              echo "Existing release not a zero-asset draft; cannot overwrite or silently replace." >&2
+              exit 1
+            fi
+            echo "Recovering exact zero-asset draft left by prior API HTTP 500"
+          else
+            for attempt in 1 2 3; do
+              if gh release create "$tag" --draft --title "$title" --notes "$notes"; then
+                break
+              fi
+              echo "Release draft API attempt $attempt failed; recheck for side-effect draft before retry"
+              existing="$(gh api "repos/$GH_REPO/releases?per_page=100" --jq '[.[] | select(.tag_name=="c2-e3-b2-pudl-eia861-real-2020-2025-county-membership-audit-NOT-BA-geometry-v1")][0] // {}')"
+              if [ "$(jq -r '.id // empty' <<<"$existing")" != "" ]; then
+                if [ "$(jq -r '.draft' <<<"$existing")" != "true" ] || [ "$(jq -r '.assets | length' <<<"$existing")" != "0" ]; then
+                  echo "Unexpected existing release; stop." >&2; exit 1
+                fi
+                break
+              fi
+              if [ "$attempt" = "3" ]; then exit 1; fi
+              sleep 3
+            done
+          fi
+          gh release upload "$tag" evidence/c2_e3_b2_pudl_sixyear_release/*
+          gh release edit "$tag" --draft=false
+          gh release view "$tag" --json assets,isDraft --jq '{draft:.isDraft,assets:[.assets[].name]}' 
+          actual="$(gh release view "$tag" --json assets,isDraft --jq 'if (.isDraft==false and (.assets|length)==2) then "OK" else "BAD" end')"
+          if [ "$actual" != "OK" ]; then
+            echo "Published release missing either of its two required source artifacts" >&2
             exit 1
           fi
-          gh release create "$tag" evidence/c2_e3_b2_pudl_sixyear_release/* \
-            --title "Real PUDL EIA-861 2020-2025 six-year BA-county source membership audit (NOT BA geometry)" \
-            --notes "Original six independent annual source candidates and SHA256-verified 4 BA county lists. Exact BA×FIPS additions/deletions were recomputed, not inferred from equal row counts. Upstream PUDL nightly parquet byte identity is NOT fixed. County-level inferred BA coverage IS NOT a real BA balancing-control area, contains overlapping county memberships, and is NOT approved for ERA5 spatial weights, modeling or forecasting. Refer to original 2024 PUDL/Census candidate geography release and BA geography Issue #3."
