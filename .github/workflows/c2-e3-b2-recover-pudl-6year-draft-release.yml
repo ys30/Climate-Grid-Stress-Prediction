@@ -1,0 +1,97 @@
+name: C2 E3 B2 recover empty draft six-year PUDL FIPS source Release
+on:
+  push:
+    paths:
+      - '.github/workflows/c2-e3-b2-recover-pudl-6year-draft-release.yml'
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: write
+jobs:
+  strict-draft-recovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Download all 6 authenticated annual original sources and independent FIPS difference manifest
+        run: |
+          mkdir -p evidence/c2_e3_b2_original_sixyear
+          gh run download 48601377278 \
+            --name C2-E3-B2-PUDL-REAL-2020-2025-BA-COUNTY-FIPS-SOURCE-AND-CHANGE-AUDIT \
+            --dir evidence/c2_e3_b2_original_sixyear
+      - name: Independently rehash and recompute six annual BA-county membership sets
+        shell: bash
+        run: |
+          python - <<'PY'
+          import pathlib,json,hashlib
+          from scripts.c2_e3_b2_reconcile_sixyear_pudl_counties import reconcile
+          base=pathlib.Path('evidence/c2_e3_b2_original_sixyear')
+          source=base/'c2_e3_b2_pudl_sixyear_originals'
+          old=base/'c2_e3_b2_pudl_sixyear_FIPS_CHANGES_SOURCE_ONLY.json'
+          assert source.is_dir() and old.is_file()
+          newly=base/'INDEPENDENT_FIPS_RECOMPUTATION.json'
+          report=reconcile(source,newly)
+          existing=json.loads(old.read_text())
+          for fld in ('annual_source_summaries','adjacent_year_FIPS_changes',
+                      '2024_reference_FIPS_changes'):
+              assert report[fld]==existing[fld],f'PUDL real original changes mismatch: {fld}'
+          assert report['years_verified']==6
+          assert report['adjacent_year_county_memberships_identical'] is True
+          assert report['B2_Ridge_Huber_training_authorized'] is False
+          print('All six actual original PUDL source SHA and year-over-year changes independently verified.')
+          PY
+      - name: Bundle original six yearly sources and independent reconciliation with immutable local digest
+        shell: bash
+        run: |
+          python - <<'PY'
+          import zipfile,hashlib,json,pathlib
+          root=pathlib.Path('evidence/c2_e3_b2_original_sixyear')
+          out=pathlib.Path('evidence/c2_e3_b2_pudl_restore_release')
+          out.mkdir(parents=True)
+          archive=out/'PUDL_EIA861_2020-2025_AUTHENTIC_BA_COUNTY_FIPS_ORIGINAL_AND_RECONCILIATION_SOURCE_ONLY.zip'
+          files=sorted(f for f in root.rglob('*') if f.is_file())
+          assert len(files)==20,len(files)
+          with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED,compresslevel=8) as z:
+              for f in files:
+                  rel=f.relative_to(root).as_posix()
+                  info=zipfile.ZipInfo(rel,date_time=(2020,1,1,0,0,0))
+                  info.compress_type=zipfile.ZIP_DEFLATED
+                  z.writestr(info,f.read_bytes(),compress_type=zipfile.ZIP_DEFLATED,compresslevel=8)
+          manifest={'SHA256_zip':hashlib.sha256(archive.read_bytes()).hexdigest(),
+                    'source_sixyear_run':48387844152,
+                    'source_audit_run':48601377278,
+                    'source_years_verified':6,
+                    'county_FIPS_memberships_identical':True,
+                    'real_historical_BA_polygon_validated':False,
+                    'model_training_authorized':False}
+          (out/'SHA256_SCOPE_AND_ORIGINAL_RUNS.json').write_text(json.dumps(manifest,indent=2)+'\n')
+          print(json.dumps(manifest,indent=2))
+          PY
+      - name: Recover only zero-asset draft caused by API 500; refuse all published/nonempty overwrites
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="c2-e3-b2-pudl-eia861-real-2020-2025-county-membership-audit-NOT-BA-geometry-v1"
+          meta="$(gh api "repos/$GH_REPO/releases?per_page=100" --jq '[.[] | select(.tag_name=="c2-e3-b2-pudl-eia861-real-2020-2025-county-membership-audit-NOT-BA-geometry-v1")][0] // {}')"
+          if [ "$(jq -r '.draft // empty' <<<"$meta")" != "true" ] || [ "$(jq '.assets | length' <<<"$meta")" != "0" ]; then
+            echo "Release is not the exact orphaned zero-asset draft; refuse changes" >&2
+            exit 1
+          fi
+          gh release upload "$tag" evidence/c2_e3_b2_pudl_restore_release/*
+          gh release edit "$tag" --draft=false
+          gh release view "$tag" --json assets,isDraft --jq '{draft:.isDraft,assets:[.assets[].name]}'
+          test "$(gh release view "$tag" --json assets,isDraft --jq 'if (.isDraft==false and (.assets|length)==2) then "OK" else "BAD" end')" = "OK"
+      - name: Preserve independently rehashed recovery package even if GitHub Release API fails again
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: C2-E3-B2-2020-2025-PUDL-FIPS-SIXYEAR-RECONCILED-RELEASE-RECOVERY
+          path: evidence/c2_e3_b2_pudl_restore_release/
+          if-no-files-found: warn
+          retention-days: 30
