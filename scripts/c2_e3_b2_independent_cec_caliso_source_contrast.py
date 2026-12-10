@@ -59,15 +59,23 @@ def evaluate(hifld_zip,candidate_geojson,outdir):
     payload,geojson_bytes,query_url=http_json(CEC_LAYER+"/query",
       {"where":"NAME='CALISO'","outFields":"*","returnGeometry":"true","outSR":"4326","f":"geojson"})
     features=payload.get("features")
-    if not isinstance(features,list) or len(features)!=1:
-        raise ValueError(f"Expected exactly one CEC CALISO polygon, observed {None if features is None else len(features)}")
-    feature=features[0]
-    if str(feature.get("properties",{}).get("NAME"))!="CALISO":
-        raise ValueError("Incorrect official CEC BA feature returned")
-    cec=shape(feature["geometry"])
-    if cec.is_empty:raise ValueError("CEC GIS source is empty")
-    if not cec.is_valid:
-        raise ValueError("Independent CEC polygon is geometrically invalid; do not auto-repair comparator")
+    if not isinstance(features,list) or len(features)!=2:
+        raise ValueError(f"Expected two CEC CALISO features; received {None if features is None else len(features)}")
+    from shapely.ops import unary_union
+    components=[]
+    feature_properties=[]
+    for feature in features:
+        properties=feature.get("properties",{})
+        if str(properties.get("NAME"))!="CALISO":
+            raise ValueError("Incorrect CEC feature name")
+        g=shape(feature["geometry"])
+        if g.is_empty or not g.is_valid:
+            raise ValueError("Invalid independent CEC source geometry; no silent repair")
+        components.append(g)
+        feature_properties.append(properties)
+    cec=unary_union(components)
+    if cec.is_empty or not cec.is_valid:
+        raise ValueError("Union of two CEC source CALISO geometries is invalid")
     frame=gpd.read_file("zip://"+str(Path(hifld_zip).resolve())).to_crs("EPSG:4326")
     hits=frame[frame.ID.astype(str).str.strip()=="2775"]
     if len(hits)!=1 or "CALIFORNIA INDEPENDENT SYSTEM OPERATOR" not in str(hits.iloc[0].NAME).upper():
@@ -106,6 +114,9 @@ def evaluate(hifld_zip,candidate_geojson,outdir):
       "CEC_edit_timestamp_ms":updated,
       "CEC_geometry_valid":True,
       "CEC_feature_count":len(features),
+      "CEC_component_properties":feature_properties,
+      "CEC_component_area_km2":[round(transform(project,g).area/1e6,5) for g in components],
+      "CEC_component_union_method":"unary_union of two individually valid CALISO features",
       "results":metrics,
       "CEC_source_historical_operational_vintage_approved":False,
       "HIFLD_repair_method_admitted":False,
