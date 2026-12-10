@@ -1,0 +1,48 @@
+name: C2 E3 B2 independent actual HIFLD four BA polygon ID and overlap
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/c2_e3_b2_independent_hifld_polygon_id_overlap_audit.py'
+      - '.github/workflows/c2-e3-b2-hifld-independent-polygon-overlap.yml'
+permissions:
+  contents: read
+jobs:
+  independent-hifld-identity-and-topology:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install original-source spatial audit dependencies
+        run: python -m pip install 'geopandas>=1,<2' 'shapely>=2,<3' 'pyogrio>=0.10' 'pyproj>=3.6,<4'
+      - name: Fetch actual original HIFLD shapefile and preserve original SHA
+        run: |
+          python -m scripts.c2_e3_b2_fetch_real_pasda_hifld_control_areas --out evidence/original
+      - name: Compare four actual numeric BA identifiers and inspect polygon overlap
+        run: |
+          python -m scripts.c2_e3_b2_independent_hifld_polygon_id_overlap_audit \
+            --zip evidence/original/ORIGINAL_PASDA_HIFLD_Control_Areas.zip \
+            --out evidence/FOUR_BA_ID_AND_POLYGON_OVERLAP_UNREVIEWED.json
+      - name: Enforce negative scientific model admission
+        run: |
+          python - <<'PY'
+          import json
+          a=json.load(open('evidence/FOUR_BA_ID_AND_POLYGON_OVERLAP_UNREVIEWED.json'))
+          assert len(a['id_crosswalk'])==4
+          assert len(a['overlap'])==6
+          assert a['HIFLD_PUDL_IoU_calculated'] is False
+          assert a['B2_model_training_authorized'] is False
+          assert a['ERA5_weights_authorized'] is False
+          print('Source identity and internal HIFLD overlap checked; no historical BA geometry admitted')
+          PY
+      - name: Preserve evidence even if independent matching fails
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: C2-E3-B2-HIFLD-FOUR-BA-ID-OVERLAP-SOURCE-ONLY
+          path: evidence/
+          retention-days: 30
+          if-no-files-found: warn
