@@ -62,20 +62,35 @@ def evaluate(hifld_zip,candidate_geojson,outdir):
     if not isinstance(features,list) or len(features)!=2:
         raise ValueError(f"Expected two CEC CALISO features; received {None if features is None else len(features)}")
     from shapely.ops import unary_union
+    from shapely.validation import explain_validity
     components=[]
     feature_properties=[]
+    component_diagnostics=[]
     for feature in features:
         properties=feature.get("properties",{})
         if str(properties.get("NAME"))!="CALISO":
             raise ValueError("Incorrect CEC feature name")
         g=shape(feature["geometry"])
-        if g.is_empty or not g.is_valid:
-            raise ValueError("Invalid independent CEC source geometry; no silent repair")
+        if g.is_empty:
+            raise ValueError("Empty independent CEC source component")
         components.append(g)
         feature_properties.append(properties)
-    cec=unary_union(components)
-    if cec.is_empty or not cec.is_valid:
-        raise ValueError("Union of two CEC source CALISO geometries is invalid")
+        component_diagnostics.append({
+           "source_valid":bool(g.is_valid),
+           "source_reason":explain_validity(g),
+           "original_shape_type":g.geom_type,
+           "source_objectid":properties.get("OBJECTID",feature.get("id"))})
+    cec_variants={}
+    for method,transformer in (("make_valid",make_valid),("buffer_zero",lambda g:g.buffer(0))):
+        fixed=[]
+        for g in components:
+            q=polygon_only(transformer(g))
+            if q.is_empty or not q.is_valid:raise ValueError("CEC diagnostic repair still invalid: "+method)
+            fixed.append(q)
+        merged=unary_union(fixed)
+        if merged.is_empty or not merged.is_valid:
+            raise ValueError("CEC diagnostic union invalid: "+method)
+        cec_variants[method]=merged
     frame=gpd.read_file("zip://"+str(Path(hifld_zip).resolve())).to_crs("EPSG:4326")
     hits=frame[frame.ID.astype(str).str.strip()=="2775"]
     if len(hits)!=1 or "CALIFORNIA INDEPENDENT SYSTEM OPERATOR" not in str(hits.iloc[0].NAME).upper():
@@ -88,22 +103,24 @@ def evaluate(hifld_zip,candidate_geojson,outdir):
     if len(cf)!=1 or not cf.iloc[0].geometry.is_valid:
         raise ValueError("2024 source county candidate missing or invalid")
     project=Transformer.from_crs("EPSG:4326","EPSG:5070",always_xy=True).transform
-    ca=transform(project,cec)
     mv=transform(project,polygon_only(make_valid(raw)))
     bz=transform(project,polygon_only(raw.buffer(0)))
     cc=transform(project,cf.iloc[0].geometry)
-    metrics={
-        "CEC_vs_HIFLD_make_valid":stat(ca,mv),
-        "CEC_vs_HIFLD_buffer_zero":stat(ca,bz),
-        "CEC_vs_2024_county_candidate":stat(ca,cc),
-        "HIFLD_make_valid_vs_CEC":stat(mv,ca),
-        "HIFLD_buffer_zero_vs_CEC":stat(bz,ca)}
-    disagreement=bz.difference(mv)
-    metrics["HIFLD_buffer_only_2021_CEC_coverage"]={
-       "area_km2":round(disagreement.area/1e6,5),
-       "inside_CEC_area_km2":round(disagreement.intersection(ca).area/1e6,5),
-       "outside_CEC_area_km2":round(disagreement.difference(ca).area/1e6,5),
-       "inside_CEC_fraction":round(disagreement.intersection(ca).area/disagreement.area,9)}
+    ca_mv=transform(project,cec_variants["make_valid"])
+    ca_bz=transform(project,cec_variants["buffer_zero"])
+    metrics={}
+    for cec_label,cec_geom in (("CEC_make_valid",ca_mv),("CEC_buffer_zero",ca_bz)):
+        metrics[cec_label+"_vs_HIFLD_make_valid"]=stat(cec_geom,mv)
+        metrics[cec_label+"_vs_HIFLD_buffer_zero"]=stat(cec_geom,bz)
+        metrics[cec_label+"_vs_2024_county_candidate"]=stat(cec_geom,cc)
+        d=bz.difference(mv)
+        metrics[cec_label+"_coverage_of_HIFLD_buffer_only"]={
+           "area_km2":round(d.area/1e6,5),
+           "inside_CEC_km2":round(d.intersection(cec_geom).area/1e6,5),
+           "outside_CEC_km2":round(d.difference(cec_geom).area/1e6,5),
+           "inside_CEC_fraction":round(d.intersection(cec_geom).area/d.area,9)}
+    metrics["CEC_make_valid_vs_buffer_zero"]=stat(ca_mv,ca_bz)
+    metrics["CEC_repair_symmetric_difference_km2"]=round(ca_mv.symmetric_difference(ca_bz).area/1e6,5)
     result={"status":"INDEPENDENT_CEC_CALISO_SOURCE_CONTRAST_ONLY_NO_MODEL_ADMISSION",
       "hifld_original_sha256":HIFLD_SHA,
       "pudl_2024_county_candidate_sha256":COUNTY_SHA,
@@ -112,12 +129,14 @@ def evaluate(hifld_zip,candidate_geojson,outdir):
       "CEC_CALISO_geojson_sha256":hashlib.sha256(geojson_bytes).hexdigest(),
       "CEC_data_last_edit_date_reference":CEC_DATA_EDIT_UTC,
       "CEC_edit_timestamp_ms":updated,
-      "CEC_geometry_valid":True,
+      "CEC_geometry_valid":all(g.is_valid for g in components),
       "CEC_feature_count":len(features),
       "CEC_component_properties":feature_properties,
+      "CEC_component_source_topology_diagnostics":component_diagnostics,
       "CEC_component_area_km2":[round(transform(project,g).area/1e6,5) for g in components],
-      "CEC_component_union_method":"unary_union of two individually valid CALISO features",
+      "CEC_component_union_method":"two exploratory repair scenarios, followed by union; neither method approved",
       "results":metrics,
+      "CEC_geometry_repairs_approved":False,
       "CEC_source_historical_operational_vintage_approved":False,
       "HIFLD_repair_method_admitted":False,
       "ERA5_exposure_authorized":False,
