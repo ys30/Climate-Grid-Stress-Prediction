@@ -55,12 +55,13 @@ jobs:
           d=json.load(open("evidence/independent-cec/INDEPENDENT_CEC_CALISO_SOURCE_CONTRAST_NOT_ADMITTED.json"))
           assert d["status"]=="INDEPENDENT_CEC_CALISO_SOURCE_CONTRAST_ONLY_NO_MODEL_ADMISSION"
           assert d["CEC_feature_count"]==2
-          assert d["CEC_geometry_valid"] is True
+          assert len(d["CEC_component_source_topology_diagnostics"])==2
+          assert d["CEC_geometry_repairs_approved"] is False
           assert d["CEC_source_historical_operational_vintage_approved"] is False
           assert d["HIFLD_repair_method_admitted"] is False
           assert d["ERA5_exposure_authorized"] is False
           assert d["E3_B2_model_training_authorized"] is False
-          for k in ("CEC_vs_HIFLD_make_valid","CEC_vs_HIFLD_buffer_zero","CEC_vs_2024_county_candidate"):
+          for k in ("CEC_make_valid_vs_HIFLD_make_valid","CEC_make_valid_vs_HIFLD_buffer_zero","CEC_buffer_zero_vs_HIFLD_make_valid","CEC_buffer_zero_vs_HIFLD_buffer_zero","CEC_make_valid_vs_2024_county_candidate","CEC_buffer_zero_vs_2024_county_candidate"):
               assert 0<=d["results"][k]["iou"]<=1
           print("FOUR actual source contrasts computed; NO geospatial scientific model admission.")
           PY
