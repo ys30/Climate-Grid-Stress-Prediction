@@ -54,7 +54,7 @@ jobs:
           import json
           d=json.load(open("evidence/independent-cec/INDEPENDENT_CEC_CALISO_SOURCE_CONTRAST_NOT_ADMITTED.json"))
           assert d["status"]=="INDEPENDENT_CEC_CALISO_SOURCE_CONTRAST_ONLY_NO_MODEL_ADMISSION"
-          assert d["CEC_feature_count"]==1
+          assert d["CEC_feature_count"]==2
           assert d["CEC_geometry_valid"] is True
           assert d["CEC_source_historical_operational_vintage_approved"] is False
           assert d["HIFLD_repair_method_admitted"] is False
