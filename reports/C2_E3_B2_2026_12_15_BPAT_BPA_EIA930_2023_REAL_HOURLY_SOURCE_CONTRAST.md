@@ -26,9 +26,15 @@ All differences are BPA five-minute simple-hour mean **minus** EIA-930 hourly de
 | +2 | 8,726 | 0.89261864 | 361.36083 | −75.13740 |
 | +3 | 8,725 | 0.78723504 | 515.07308 | −75.16805 |
 
-At shift zero:
-- EIA paired mean: **6,582.61079 MW**; BPA paired mean: **6,507.52041 MW**. Wait: the generated variable names in source code are `bpa_hourly_mean_mw` and `eia_hourly_mean_mw`; their reported values are 6,582.61079 and 6,507.52041, respectively. The reported **signed difference −75.09038 MW** is mathematically inconsistent with these labels! 
-- The current implementation reports `bpa_minus_eia_mean_mw` by `y-x` with `(t,other,v)` pairs where `other` is EIA and `v` BPA, and therefore gives a negative sign in spite of assigning `mean_a` to the field `bpa_hourly_mean_mw`. The sign and labels **MUST BE CORRECTED IN CODE AND RERUN** before any scientific use.
+At zero hour-shift, the corrected source labels are:
+- **BPA hourly mean = 6,507.52041 MW**.
+- **EIA-930 hourly mean = 6,582.61079 MW**.
+- BPA − EIA **−75.09038 MW**, sample median **−73.91667 MW**, MAE **75.58838 MW**, RMSE **83.02130 MW** and Pearson correlation **0.99932613**.
+- Mean relative difference against the EIA denominator **−1.16222%** (mean of paired hourly percent differences).
+
+The first successful contrast workflow reported the correct signed difference but inverted the labels of its two source means. This was found during evidence-report verification, fixed in source commit `eeadc823`, and a numerical sign/label CI assertion was added in `b8beab9d`. The new source workflow run must also pass before this corrected version is considered the current automated result; do not cite the earlier source-mean field labels.
+
+Monthly mean BPA−EIA biases range from approximately **−62.10 MW** (September) to **−87.85 MW** (January), with positive correlation exceeding 0.997 each month in this observed run. This persistent offset may reflect measurement definitions or derivation differences; its cause is **not established**.
 
 ## Scientific gates
 
