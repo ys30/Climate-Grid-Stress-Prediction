@@ -1,0 +1,51 @@
+name: C2 E3 B2 original CEC HIFLD vertex lineage fingerprint
+on:
+  push:
+    paths:
+      - ".github/workflows/c2-e3-b2-original-cec-hifld-lineage-fingerprint.yml"
+      - "scripts/c2_e3_b2_cec_hifld_original_vertex_lineage_probe.py"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  original-sources-not-history-admission:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install geometry reader
+        run: python -m pip install 'geopandas>=1,<2' 'shapely>=2,<3' 'pyogrio>=0.10' 'pyproj>=3.6,<4'
+      - name: Download exact previously verified authentic national HIFLD original
+        run: python -m scripts.c2_e3_b2_fetch_real_pasda_hifld_control_areas --out evidence/hifld-original
+      - name: Compare unmodified CISO geometry vertex fingerprints against two original CEC features
+        run: |
+          python -m scripts.c2_e3_b2_cec_hifld_original_vertex_lineage_probe \
+            --hifld-zip evidence/hifld-original/ORIGINAL_PASDA_HIFLD_Control_Areas.zip \
+            --outdir evidence/cec-hifld-lineage
+      - name: Enforce no independent geometry or model admission by vertex similarity
+        run: |
+          python - <<'PY'
+          import json
+          p="evidence/cec-hifld-lineage/CEC_HIFLD_ORIGINAL_VERTEX_FINGERPRINT_NOT_ADMITTED.json"
+          data=json.load(open(p))
+          assert len(data["CEC_components"])==2
+          assert sorted(data["fingerprint_rounded_decimal_places"])==["3","4","5","6","7","8"]
+          assert data["HIFLD_original_valid"] is False
+          assert data["original_cartographic_lineage_confirmed"] is False
+          assert data["HIFLD_CEC_independence_confirmed"] is False
+          assert data["historical_BA_boundary_admitted"] is False
+          assert data["ERA5_exposure_authorized"] is False
+          assert data["E3_B2_model_training_authorized"] is False
+          print("Original geometry lineage fingerprint recorded; no model or geographic admission")
+          PY
+      - name: Archive source responses and fingerprint diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: C2-E3-B2-CEC-HIFLD-ORIGINAL-VERTEX-LINEAGE-NO-MODEL-ADMISSION
+          path: evidence/cec-hifld-lineage/
+          retention-days: 60
+          if-no-files-found: warn
