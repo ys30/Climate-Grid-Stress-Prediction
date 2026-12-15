@@ -55,6 +55,10 @@ jobs:
           assert x["BPA_source"]["count_hour_bins"]==8760
           assert x["EIA_source"]["observed_hourly_rows"]==8760
           assert x["paired_baseline_UTC_hours"]>8600
+          for scenario in x["diagnostic_shift_scenarios_EIA_timestamp_minus_BPA_hour"].values():
+              observed=scenario["bpa_hourly_mean_mw"]-scenario["eia_hourly_mean_mw"]
+              assert abs(observed-scenario["bpa_minus_eia_mean_mw"])<0.00002, "Mean/source label sign mismatch"
+              assert scenario["mean_absolute_difference_mw"]>=abs(scenario["bpa_minus_eia_mean_mw"])-0.00001
           assert x["BPA_and_EIA_measurement_equivalence_verified"] is False
           assert x["BPA_5minute_sample_integration_interpretation_verified"] is False
           assert x["historical_BPAT_operational_polygon_admitted"] is False
