@@ -1,0 +1,45 @@
+name: C2 E3 B2 BPA 2023 independent BA 5-minute original source audit
+on:
+  push:
+    paths:
+      - ".github/workflows/c2-e3-b2-bpa-2023-original-operational-source.yml"
+      - "scripts/c2_e3_b2_bpa_independent_2023_operational_source_probe.py"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  bona-fide-BPA-source-not-BA-boundary:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install workbook reader
+        run: python -m pip install 'openpyxl>=3.1,<4'
+      - name: Preserve official 2023 BPA original operational workbook and inventory actual fields
+        run: python -m scripts.c2_e3_b2_bpa_independent_2023_operational_source_probe --output-dir evidence/bpa-2023-original
+      - name: Fail closed on unsupported time/territory/model assumptions
+        run: |
+          python - <<'PY'
+          import json
+          x=json.load(open("evidence/bpa-2023-original/BPA_2023_ORIGINAL_SOURCE_WORKBOOK_SCHEMA_AUDIT.json"))
+          assert len(x["original_xlsx_sha256"])==64
+          assert x["original_xlsx_size_bytes"]>1024
+          assert x["worksheet_schema_inventory"]
+          assert x["BPA_load_matches_EIA930_BPAT_proven"] is False
+          assert x["original_workbook_time_basis_verified"] is False
+          assert x["historical_BPAT_BAA_polygon_provided"] is False
+          assert x["ERA5_weights_authorized"] is False
+          assert x["E3_B2_model_training_authorized"] is False
+          print("Authentic BPA 2023 BA data source inventoried, NOT substituted for BPAT BAA or EIA source")
+          PY
+      - name: Preserve complete original workbook and schema audit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: C2-E3-B2-BPA-2023-ORIGINAL-OPERATIONS-SOURCE-ONLY
+          path: evidence/bpa-2023-original/
+          if-no-files-found: warn
+          retention-days: 60
