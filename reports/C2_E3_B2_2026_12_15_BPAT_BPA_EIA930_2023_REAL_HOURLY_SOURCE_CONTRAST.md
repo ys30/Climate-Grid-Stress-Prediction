@@ -1,6 +1,6 @@
 # C2 E3 B2 — Observed BPA vs EIA-930 BPAT 2023 hourly source contrast
 
-**Real execution:** [GitHub Actions #49597969586](https://github.com/ys30/Climate-Grid-Stress-Prediction/actions/runs/49597969586) — **SUCCESS** on 2026-12-15. This is an *original source consistency diagnostic*, not a historical BA footprint, precise weather exposure, or prediction result.
+**Final corrected execution and mathematical consistency gate:** [GitHub Actions #49598476830](https://github.com/ys30/Climate-Grid-Stress-Prediction/actions/runs/49598476830) — **SUCCESS** on 2026-12-15. Earlier diagnostic run [#49597969586](https://github.com/ys30/Climate-Grid-Stress-Prediction/actions/runs/49597969586) first established the raw correlations but had source-mean labels inverted. This is an *original source consistency diagnostic*, not a historical BA footprint, precise weather exposure, or prediction result.
 
 ## Authenticated original measurements
 
@@ -32,7 +32,7 @@ At zero hour-shift, the corrected source labels are:
 - BPA − EIA **−75.09038 MW**, sample median **−73.91667 MW**, MAE **75.58838 MW**, RMSE **83.02130 MW** and Pearson correlation **0.99932613**.
 - Mean relative difference against the EIA denominator **−1.16222%** (mean of paired hourly percent differences).
 
-The first successful contrast workflow reported the correct signed difference but inverted the labels of its two source means. This was found during evidence-report verification, fixed in source commit `eeadc823`, and a numerical sign/label CI assertion was added in `b8beab9d`. The new source workflow run must also pass before this corrected version is considered the current automated result; do not cite the earlier source-mean field labels.
+The first successful contrast workflow reported the correct signed difference but inverted the labels of its two source means. This was found during evidence-report verification, fixed in source commit `eeadc823`, and a numerical sign/label CI assertion was added in `b8beab9d`. The corrected source workflow **#49598476830 passed** the new assertion for all seven relative clock-shift scenarios: `BPA hourly mean − EIA hourly mean = BPA−EIA mean difference`, within rounding tolerance. Earlier source-mean field labels must not be cited.
 
 Monthly mean BPA−EIA biases range from approximately **−62.10 MW** (September) to **−87.85 MW** (January), with positive correlation exceeding 0.997 each month in this observed run. This persistent offset may reflect measurement definitions or derivation differences; its cause is **not established**.
 
