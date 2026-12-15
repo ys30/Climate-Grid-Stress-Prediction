@@ -1,0 +1,23 @@
+name: C2 E3 B2 source-lineage fail-closed admission tests
+on:
+  push:
+    paths:
+      - ".github/workflows/c2-e3-b2-lineage-admission-tests.yml"
+      - "tests/test_c2_e3_b2_lineage_admission_status.py"
+      - "protocols/C2_E3_B2_SOURCE_LINEAGE_ADMISSION_STATUS_20261215.json"
+      - "docs/E2_WAVE1_VERIFIED_STATUS.json"
+      - "docs/E2_WAVE2_VERIFIED_STATUS.json"
+      - "docs/E2_WAVE3_VERIFIED_STATUS.json"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate-source-independence-claims:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Guard source lineage and model admission without geospatial dependencies
+        run: python -m unittest discover -s tests -p 'test_c2_e3_b2_lineage_admission_status.py' -v
