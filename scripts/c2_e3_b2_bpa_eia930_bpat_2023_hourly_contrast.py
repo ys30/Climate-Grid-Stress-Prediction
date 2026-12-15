@@ -106,7 +106,8 @@ def metrics(pairs):
     if len(pairs)<100:raise ValueError("Too few paired source observations")
     a=[v[1] for v in pairs]
     b=[v[2] for v in pairs]
-    # x=EIA hourly; y=BPA five-minute hourly mean; report BPA minus EIA.\n    errors=[y-x for x,y in zip(a,b)]
+    # x=EIA hourly; y=BPA five-minute hourly mean; report BPA minus EIA.
+    errors=[y-x for x,y in zip(a,b)]
     mean_a=statistics.fmean(a)
     mean_b=statistics.fmean(b)
     sxx=sum((x-mean_a)**2 for x in a)
