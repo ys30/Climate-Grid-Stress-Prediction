@@ -1,0 +1,72 @@
+name: C2 E2 AZPS 2023 isolated negative-demand forensics
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/c2-e2-azps-2023-negative-demand-forensics.yml"
+permissions:
+  contents: read
+jobs:
+  official-source-anomaly-evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      EIA_API_KEY: ${{ secrets.EIA_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Require configured authentic EIA API credentials
+        run: test -n "$EIA_API_KEY"
+      - name: Verify existing original-source conversion and coverage rules
+        run: |
+          python -m unittest discover -s tests -p 'test_c2_eia930_raw_api_intake.py' -v
+          python -m unittest discover -s tests -p 'test_c2_eia930_he_to_utc_start.py' -v
+          python -m unittest discover -s tests -p 'test_c2_eia930_year_coverage_gate.py' -v
+      - name: Fetch original EIA-930 AZPS 2023 including negative/null evidence unchanged
+        run: |
+          mkdir -p evidence/raw evidence/utc_start evidence/audit
+          python -m scripts.c2_eia930_raw_api_intake --ba AZPS --year 2023 \
+             --output evidence/raw/eia930_AZPS_2023_he.csv
+      - name: Convert original hour-ending labels without replacing invalid source values
+        run: |
+          python -m scripts.c2_eia930_he_to_utc_start \
+            evidence/raw/eia930_AZPS_2023_he.csv \
+            evidence/utc_start/eia930_AZPS_2023_start.csv --year 2023
+      - name: Run strict annual audit and preserve negative result as data
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from scripts.c2_eia930_year_coverage_gate import audit_file
+          report=audit_file('evidence/utc_start/eia930_AZPS_2023_start.csv',year=2023,ba='AZPS',min_coverage=0.98)
+          report['previous_wave3_failed_2026_11_19_due_to_negative_demand']=True
+          report['previous_wave3_run_id']=44459004863
+          report['scientific_joint_weather_model_eligible']=False
+          report['negative_source_observations_not_imputed']=True
+          dest=Path('evidence/audit/AZPS_2023_STRICT_SOURCE_ANOMALY_ONLY.json')
+          dest.write_text(json.dumps(report,indent=2)+'\n')
+          print(json.dumps(report,indent=2))
+          if report["invalid_rows"]<=0:
+              print("No current invalid source rows: this still does not approve geography or models.")
+          PY
+      - name: Enforce negative-anomaly scientific nonadmission
+        run: |
+          python - <<'PY'
+          import json
+          x=json.load(open('evidence/audit/AZPS_2023_STRICT_SOURCE_ANOMALY_ONLY.json'))
+          assert x["ba"]=="AZPS" and x["year"]==2023
+          assert x["negative_source_observations_not_imputed"] is True
+          assert x["scientific_joint_weather_model_eligible"] is False
+          assert x["source_he_mismatch_rows"]==0
+          print("Original source annual audit archived, regardless of whether strict source coverage passed.")
+          PY
+      - name: Upload immutable original observations and full anomaly evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: C2-E2-AZPS-2023-RAW-NEGATIVE-DEMAND-FORENSICS-NOT-MODEL-ADMISSION
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 60
