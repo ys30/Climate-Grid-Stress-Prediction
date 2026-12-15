@@ -35,6 +35,16 @@ class SourceLineageAdmission(unittest.TestCase):
         for number,path in enumerate(c["status_documents"]):
             actual=json.loads((ROOT/path).read_text())
             self.assertEqual(actual["verified_ba_years"],c[f"wave{number+1}_verified_ba_years"])
+    def test_azps_2023_new_source_anomaly_evidence_is_not_wave3_pass(self):
+        e=self.x["source_comparisons"]["e2_actual_demand_sources"]
+        a=e["azps_2023_new_independent_forensic_evidence"]
+        self.assertEqual(a["separate_source_retrieval_run_id"],49596169751)
+        self.assertEqual(a["source_2023_UTC_hours_present"],8760)
+        self.assertEqual(a["invalid_negative_values"],2)
+        self.assertFalse(a["strict_annual_QA_pass"])
+        self.assertFalse(a["geographic_or_weather_model_admitted"])
+        self.assertEqual(e["wave3_verified_ba_years"],8)
+
     def test_all_geographical_model_admission_gates_remain_closed(self):
         gates=self.x["approval_gates"]
         self.assertEqual(len(gates),8)
