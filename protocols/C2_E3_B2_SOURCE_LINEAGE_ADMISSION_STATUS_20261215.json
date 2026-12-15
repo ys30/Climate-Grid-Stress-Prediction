@@ -1,0 +1,52 @@
+{
+  "schema_version": "c2-e3-b2-source-independence-v1",
+  "as_of_utc": "2026-12-15",
+  "status": "GEOGRAPHY_LINEAGE_NOT_INDEPENDENTLY_CONFIRMED",
+  "source_comparisons": {
+    "cec_hifld_ciso": {
+      "CEC_original_retired_layer": "https://services3.arcgis.com/bWPjFyq029ChCGur/arcgis/rest/services/Balancing_Authority/FeatureServer/0",
+      "HIFLD_original_zip_sha256": "426dafdddbc86b73a7aed9ba3c51f66d3598021b289aa9e0ccf4784eb897a088",
+      "CEC_CALISO_geojson_sha256": "3070e9c809a93393d750056d561ec5c34ea617b6c6c4a1a5b8cc204a3baf454e",
+      "cec_source_feature_count": 2,
+      "cec_source_feature_2_valid": false,
+      "cec_source_feature_8_valid": true,
+      "CEC_HIFLD_same_original_cartographic_lineage": "UNKNOWN",
+      "same_institution_publisher": false,
+      "independence_of_polygon_lineage_proven": false,
+      "same_method_make_valid_iou": 0.960195539,
+      "same_method_buffer0_iou": 0.966784636,
+      "CEC_source_validity_for_2020_to_2025_established": false,
+      "review_reference": "reports/C2_E3_B2_2026_12_15_CEC_BPA_SOURCE_LINEAGE_ADMISSION_AUDIT.md"
+    },
+    "bpa_operator_boundary": {
+      "official_BPA_BAA_services_url": "https://www.bpa.gov/energy-and-services/transmission/ancillary-services/balancing-authority-area",
+      "official_dated_BPAT_control_area_GIS_polygon_acquired": false,
+      "transmission_asset_map_accepted_as_BAA_polygon": false,
+      "retail_service_territory_accepted_as_BAA_polygon": false,
+      "HIFLD_BPAt_repair_approved": false
+    },
+    "e2_actual_demand_sources": {
+      "status_documents": [
+        "docs/E2_WAVE1_VERIFIED_STATUS.json",
+        "docs/E2_WAVE2_VERIFIED_STATUS.json",
+        "docs/E2_WAVE3_VERIFIED_STATUS.json"
+      ],
+      "wave1_verified_ba_years": 8,
+      "wave2_verified_ba_years": 6,
+      "wave3_verified_ba_years": 8,
+      "wave3_expected_ba_years": 9,
+      "wave3_missing_or_expired_ba_year": "AZPS:2023",
+      "source_hour_coverage_is_not_geographical_source_admission": true
+    }
+  },
+  "approval_gates": {
+    "original_lineage_independence_proven": false,
+    "year_specific_operational_BA_geography_approved": false,
+    "BPAT_topology_repair_approved": false,
+    "CISO_topology_repair_approved": false,
+    "2024_county_union_substituted_for_real_BA_polygon": false,
+    "multi_grid_ERA5_weights_authorized": false,
+    "E3_B2_historical_model_training_authorized": false,
+    "CMIP6_PyPSA_future_attribution_authorized": false
+  }
+}
