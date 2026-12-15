@@ -106,7 +106,7 @@ def metrics(pairs):
     if len(pairs)<100:raise ValueError("Too few paired source observations")
     a=[v[1] for v in pairs]
     b=[v[2] for v in pairs]
-    errors=[y-x for x,y in zip(a,b)]
+    # x=EIA hourly; y=BPA five-minute hourly mean; report BPA minus EIA.\n    errors=[y-x for x,y in zip(a,b)]
     mean_a=statistics.fmean(a)
     mean_b=statistics.fmean(b)
     sxx=sum((x-mean_a)**2 for x in a)
@@ -114,8 +114,8 @@ def metrics(pairs):
     corr=sum((x-mean_a)*(y-mean_b) for x,y in zip(a,b))/math.sqrt(sxx*syy) if sxx and syy else None
     pct=[(y-x)/x*100 for x,y in zip(a,b) if x>0]
     return {"n_paired_hours":len(pairs),
-        "bpa_hourly_mean_mw":round(mean_a,5),
-        "eia_hourly_mean_mw":round(mean_b,5),
+        "bpa_hourly_mean_mw":round(mean_b,5),
+        "eia_hourly_mean_mw":round(mean_a,5),
         "bpa_minus_eia_mean_mw":round(statistics.fmean(errors),5),
         "bpa_minus_eia_median_mw":round(statistics.median(errors),5),
         "mean_absolute_difference_mw":round(statistics.fmean(abs(v) for v in errors),5),
