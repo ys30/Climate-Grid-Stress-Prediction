@@ -1,0 +1,74 @@
+name: C2 E3 B2 BPA BPAT 2023 missing hour and source bias forensics
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/c2-e3-b2-bpat-2023-missing-bias-forensics.yml"
+      - "scripts/c2_e3_b2_bpat_2023_missing_and_bias_forensics.py"
+permissions:
+  contents: read
+jobs:
+  original-independent-operator-sources:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      EIA_API_KEY: ${{ secrets.EIA_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Require official EIA API secret without printing it
+        run: test -n "$EIA_API_KEY"
+      - name: Install official BPA workbook reader
+        run: python -m pip install 'openpyxl>=3.1,<4'
+      - name: Verify original EIA clock and annual coverage code contracts
+        run: |
+          python -m unittest discover -s tests -p 'test_c2_eia930_raw_api_intake.py' -v
+          python -m unittest discover -s tests -p 'test_c2_eia930_he_to_utc_start.py' -v
+          python -m unittest discover -s tests -p 'test_c2_eia930_year_coverage_gate.py' -v
+      - name: Retrieve original official BPA 2023 five-minute workbook
+        run: |
+          python -m scripts.c2_e3_b2_bpa_independent_2023_operational_source_probe \
+            --output-dir evidence/bpa
+      - name: Retrieve original official EIA-930 BPAT 2023 source hours
+        run: |
+          mkdir -p evidence/eia/raw evidence/eia/utc
+          python -m scripts.c2_eia930_raw_api_intake \
+            --ba BPAT --year 2023 \
+            --output evidence/eia/raw/bpat2023_hour_ending.csv
+          python -m scripts.c2_eia930_he_to_utc_start \
+            evidence/eia/raw/bpat2023_hour_ending.csv \
+            evidence/eia/utc/bpat2023_utc_start.csv --year 2023
+      - name: Execute source-only same-hour and plus/minus 3-hour diagnostic contrasts
+        run: |
+          python -m scripts.c2_e3_b2_bpat_2023_missing_and_bias_forensics \
+            --bpa-xlsx evidence/bpa/BPA_BAA_2023_ORIGINAL_5MIN_OPERATIONAL_WORKBOOK.xlsx \
+            --eia-csv evidence/eia/utc/bpat2023_utc_start.csv \
+            --out evidence/contrast/BPAT_2023_BPA_EIA930_MISSING_BIAS_FORENSIC_ONLY.json
+      - name: Fail closed on time semantics geographical and model admission
+        run: |
+          python - <<'PY'
+          import json
+          x=json.load(open("evidence/contrast/BPAT_2023_BPA_EIA930_MISSING_BIAS_FORENSIC_ONLY.json"))
+          assert x["paired_hour_count"]==8728
+          assert x["EIA_source_invalid_or_missing"]==24
+          assert sum(i["n_consecutive_missing_EIA_hours"] for i in x["missing_EIA_runs"])==24
+          assert all(i["EIA_source_values_left_missing"] is True for i in x["missing_EIA_runs"])
+          assert x["BPA_value_inserted_into_EIA_source"] is False
+          assert x["BPA_EIA_measurement_equivalence_approved"] is False
+          assert x["BA_operational_geography_admitted"] is False
+          assert x["ERA5_weights_authorized"] is False
+          assert x["E3_B2_training_authorized"] is False
+          assert len(x["diagnostics"]["by_EIA_load_quintile"])==5
+          assert len(x["diagnostics"]["by_UTC_hour"])==24
+          print("Actual independent source contrast computed, NOT historical BA geometry or model admission")
+          PY
+      - name: Preserve both original sources and paired source diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: C2-E3-B2-BPAT-2023-ACTUAL-BPA-EIA930-MISSING-BIAS-FORENSICS
+          path: evidence/
+          if-no-files-found: warn
+          retention-days: 60
