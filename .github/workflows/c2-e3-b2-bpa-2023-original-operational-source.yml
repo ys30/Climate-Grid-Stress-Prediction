@@ -4,6 +4,7 @@ on:
     paths:
       - ".github/workflows/c2-e3-b2-bpa-2023-original-operational-source.yml"
       - "scripts/c2_e3_b2_bpa_independent_2023_operational_source_probe.py"
+      - "scripts/c2_e3_b2_bpa_2023_5min_utc_continuity_audit.py"
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,6 +21,11 @@ jobs:
         run: python -m pip install 'openpyxl>=3.1,<4'
       - name: Preserve official 2023 BPA original operational workbook and inventory actual fields
         run: python -m scripts.c2_e3_b2_bpa_independent_2023_operational_source_probe --output-dir evidence/bpa-2023-original
+      - name: Audit genuine five-minute UTC continuity and source control-area load
+        run: |
+          python -m scripts.c2_e3_b2_bpa_2023_5min_utc_continuity_audit \
+            --xlsx evidence/bpa-2023-original/BPA_BAA_2023_ORIGINAL_5MIN_OPERATIONAL_WORKBOOK.xlsx \
+            --out evidence/bpa-2023-original/BPA_2023_ORIGINAL_FIVE_MINUTE_UTC_CONTINUITY_QA.json
       - name: Fail closed on unsupported time/territory/model assumptions
         run: |
           python - <<'PY'
@@ -33,6 +39,11 @@ jobs:
           assert x["historical_BPAT_BAA_polygon_provided"] is False
           assert x["ERA5_weights_authorized"] is False
           assert x["E3_B2_model_training_authorized"] is False
+          z=json.load(open("evidence/bpa-2023-original/BPA_2023_ORIGINAL_FIVE_MINUTE_UTC_CONTINUITY_QA.json"))
+          assert z["source_data_rows"]>100000
+          assert z["E3_B2_model_training_authorized"] is False
+          assert z["EIA_930_BPAt_load_equivalence_proven"] is False
+          assert z["ERA5_weighting_authorized"] is False
           print("Authentic BPA 2023 BA data source inventoried, NOT substituted for BPAT BAA or EIA source")
           PY
       - name: Preserve complete original workbook and schema audit
