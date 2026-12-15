@@ -20,8 +20,9 @@ def main():
     if hashlib.sha256(path.read_bytes()).hexdigest()!=SHA:
         raise ValueError("Official BPA 2023 original file SHA changed; require source review")
     book=load_workbook(path,read_only=True,data_only=True)
-    if book.sheetnames!=["Data"]:
-        raise ValueError("Workbook original worksheet changed")
+    if "Data" not in book.sheetnames:
+        raise ValueError("Authentic workbook Data worksheet missing")
+    original_worksheet_names=list(book.sheetnames)
     sheet=book["Data"]
     observations=0
     first=None
@@ -76,7 +77,7 @@ def main():
         hour_bins[t.replace(minute=0)]+=1
     book.close()
     report={"status":"BPA_2023_OFFICIAL_FIVE_MINUTE_UTC_SOURCE_AUDIT_NOT_EIA_CROSSWALK",
-      "original_workbook_sha256":SHA,"source_data_rows":observations,
+      "original_workbook_sha256":SHA,"source_data_rows":observations,"original_all_worksheet_names":original_worksheet_names,
       "first_utc":first.isoformat() if first else None,
       "last_utc":last.isoformat() if last else None,
       "timestamps_not_in_increasing_order":dup,
