@@ -112,9 +112,10 @@ def describe(values):
 def audit(eia,bpa):
     series,counts=load_source(eia)
     bpa_values=bpa_hour_components(bpa)
-    for typ in TYPES:
-        if counts[typ]!=8760:raise ValueError("EIA missing original "+typ+" hourly labels")
+    if counts["D"]!=8760:raise ValueError("EIA original D label count changed")
+    if any(counts[typ]>8760 for typ in TYPES):raise ValueError("EIA type duplicate coverage impossible")
     types_missing={typ:sum(1 for d in series.values() if d.get(typ) is None) for typ in TYPES}
+    type_labels_missing={typ:8760-counts[typ] for typ in TYPES}
     complete=[]
     native_eia=[]
     deficits=[]
@@ -138,7 +139,7 @@ def audit(eia,bpa):
         complete.append({"ts":t,"generation_delta":gen_delta,"interchange_delta":interchange_delta,
             "BPA_balance_residual":bpa_resid,"EIA_balance_residual":eia_resid,
             "demand_delta":demand_delta})
-    if not complete:raise ValueError("No paired complete 3-variable hours")
+    # If no joined three-type hours exist, preserve source coverage evidence; do not invent TI=0.
     def dstat(part):
         return {"n":len(part),
           "generation_BPA_minus_EIA":describe([r["generation_delta"] for r in part]),
@@ -147,7 +148,10 @@ def audit(eia,bpa):
           "EIA_source_balance_residual":describe([r["EIA_balance_residual"] for r in part]),
           "BPA_minus_EIA_reported_demand":describe([r["demand_delta"] for r in part])}
     return {"status":"EIA930_BPAT_2023_D_NG_TI_SOURCE_NATIVE_AND_BPA_COMPONENT_CONTRAST_ONLY",
-       "EIA_type_hour_counts":dict(counts),"EIA_nonfinite_or_null_counts":types_missing,
+       "EIA_type_hour_counts":{typ:counts[typ] for typ in TYPES},
+       "EIA_type_hour_labels_absent":type_labels_missing,
+       "EIA_nonfinite_or_null_counts":types_missing,
+       "TI_coverage_complete":counts["TI"]==8760,
        "EIA_native_identity_NG_minus_TI_minus_D":describe([v for _,v in native_eia]),
        "EIA_absent_or_invalid_any_type_first40":deficits[:40],
        "EIA_absent_or_invalid_any_type_count":len(deficits),
