@@ -1,0 +1,70 @@
+name: C2 BPAT 2023 EIA D NG TI and BPA component source audit
+on:
+  push:
+    paths:
+      - ".github/workflows/c2-e3-b2-bpat-2023-eia-d-ng-ti-component-audit.yml"
+      - "scripts/c2_e3_b2_eia930_bpat_2023_d_ng_ti_component_audit.py"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  authenticate-eia-three-types-and-bpa-components:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      EIA_API_KEY: ${{ secrets.EIA_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Require secret and install BPA XLSX parser
+        run: |
+          test -n "$EIA_API_KEY"
+          python -m pip install 'openpyxl>=3.1,<4'
+      - name: Test established EIA original hour-ending timestamp contracts
+        run: |
+          python -m unittest discover -s tests -p 'test_c2_eia930_he_to_utc_start.py' -v
+          python -m unittest discover -s tests -p 'test_c2_eia930_raw_api_intake.py' -v
+      - name: Download source-pinned authentic BPA control-area workbook
+        run: |
+          python -m scripts.c2_e3_b2_bpa_independent_2023_operational_source_probe --output-dir evidence/bpa
+      - name: Retrieve original EIA D NG TI and calculate independent component source ledger
+        run: |
+          python -m scripts.c2_e3_b2_eia930_bpat_2023_d_ng_ti_component_audit \
+            --eia-out evidence/eia/BPAT_2023_EIA_D_NG_TI_ORIGINAL_VALUES.csv \
+            --bpa-xlsx evidence/bpa/BPA_BAA_2023_ORIGINAL_5MIN_OPERATIONAL_WORKBOOK.xlsx \
+            --report-out evidence/contrast/BPAT_2023_EIA_D_NG_TI_BPA_COMPONENTS_NOT_ADMITTED.json
+      - name: Verify algebra, completeness report and closed scientific gates
+        run: |
+          python - <<'PY'
+          import json
+          p="evidence/contrast/BPAT_2023_EIA_D_NG_TI_BPA_COMPONENTS_NOT_ADMITTED.json"
+          x=json.load(open(p))
+          assert x["status"]=="EIA930_BPAT_2023_D_NG_TI_SOURCE_NATIVE_AND_BPA_COMPONENT_CONTRAST_ONLY"
+          assert set(x["EIA_type_hour_counts"])=={"D","NG","TI"}
+          assert x["EIA_type_hour_counts"]["D"]==8760
+          assert x["EIA_absent_or_invalid_any_type_count"]>=24
+          assert x["complete_EIA_and_BPA_joint_hour_counts"]>8000
+          assert x["EIA_reported_source_values_unchanged"] is True
+          assert x["BPA_5min_timestamp_physical_semantics_approved"] is False
+          assert x["BPA_EIA_cross_publisher_meter_independence_proven"] is False
+          assert x["historical_BPAT_boundary_approved"] is False
+          assert x["ERA5_weights_authorized"] is False
+          assert x["E3_B2_training_authorized"] is False
+          d=x["paired_component_source_differences"]
+          rhs=(d["generation_BPA_minus_EIA"]["mean_mw"]-
+               d["interchange_BPA_minus_EIA"]["mean_mw"]-
+               d["BPA_source_balance_residual"]["mean_mw"]+
+               d["EIA_source_balance_residual"]["mean_mw"])
+          assert abs(rhs-d["BPA_minus_EIA_reported_demand"]["mean_mw"])<0.00001
+          print("Verified source-native EIA D-NG-TI and exact algebraic BPA comparison; model admission blocked.")
+          PY
+      - name: Archive original EIA and BPA evidence with complete QA
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: C2-BPAT-2023-EIA-D-NG-TI-BPA-COMPONENT-REAL-SOURCE-ONLY
+          path: evidence/
+          retention-days: 60
+          if-no-files-found: warn
